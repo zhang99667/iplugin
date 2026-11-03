@@ -242,6 +242,7 @@ HTML 报告是交付物，不只是桌面浏览器截图。生成时必须满足
 
 ```bash
 python3 skills/html-report/scripts/highlight_code.py --lang kotlin snippet.kt
+python3 skills/html-report/scripts/highlight_code.py --lang ets snippet.ets
 python3 skills/html-report/scripts/highlight_code.py --lang objc view_controller.m
 python3 skills/html-report/scripts/highlight_code.py --lang swift view_model.swift
 python3 skills/html-report/scripts/highlight_code.py --lang sql query.sql

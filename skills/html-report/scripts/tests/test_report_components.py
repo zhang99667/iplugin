@@ -723,6 +723,8 @@ class ReportComponentTest(unittest.TestCase):
             "json": ("json", "JSON"),
             "js": ("js", "JavaScript"),
             "ts": ("ts", "TypeScript"),
+            "ets": ("ets", "ETS"),
+            "arkts": ("ets", "ETS"),
             "kt": ("kotlin", "Kotlin"),
             "objective-c": ("objc", "Objective-C"),
             "yml": ("yaml", "YAML"),
@@ -747,6 +749,45 @@ class ReportComponentTest(unittest.TestCase):
             self.validate_html(self.report_html(self.component_css("base", "code-block"), no_copy)),
         )
 
+    def test_ets_highlights_arkts_tokens_and_diff_paths(self) -> None:
+        """ETS 应识别 ArkTS 装饰器、声明式结构、注释和常用 ArkUI 类型"""
+
+        source = """@Component
+export struct ForceWatchDemo {
+  @State private seconds: number = 3
+  @Prop private title: ResourceStr = ''
+
+  build() {
+    // 展示提示条
+  }
+}
+"""
+        rendered = highlight_code.render_code_wrap(source, "ets")
+
+        self.assertIn('data-code-lang="ets"', rendered)
+        self.assertIn('aria-label="代码语言：ETS">ETS</span>', rendered)
+        self.assertIn('<span class="tok-key">@Component</span>', rendered)
+        self.assertIn('<span class="tok-key">@State</span>', rendered)
+        self.assertIn('<span class="tok-key">struct</span>', rendered)
+        self.assertIn('<span class="tok-type">ResourceStr</span>', rendered)
+        self.assertIn('<span class="tok-fn">build</span>', rendered)
+        self.assertIn('<span class="tok-cmt">// 展示提示条</span>', rendered)
+        self.assertEqual("ets", highlight_code.infer_lang_from_diff_path("b/packages/demo/ForceWatchDemo.ets"))
+
+        patch = """diff --git a/packages/demo.ets b/packages/demo.ets
+index 1111111..2222222 100644
+--- a/packages/demo.ets
++++ b/packages/demo.ets
+@@ -1 +1,2 @@
+ export struct Demo {
++  @State count: number = 0
+"""
+        diff = highlight_code.render_diff_viewer(patch)
+        self.assertIn('class="diff-code language-ets"', diff)
+        self.assertIn('<span class="tok-key">@State</span>', diff)
+        self.assertIn('<span class="tok-key">number</span>', diff)
+        self.assertNotIn('class="diff-code language-text"', diff)
+
     def test_code_block_runtime_keeps_legacy_markup_readable(self) -> None:
         """旧报告没有工具栏时，runtime 仍会补齐语言标签并迁移复制按钮"""
 
@@ -759,6 +800,8 @@ class ReportComponentTest(unittest.TestCase):
         self.assertIn("codeWrap.insertBefore(toolbar, codeWrap.firstChild)", runtime)
         self.assertIn("toolbar.insertBefore(copyButton, label)", runtime)
         self.assertIn("languageAliases", runtime)
+        self.assertIn("ets: 'ETS'", runtime)
+        self.assertIn("arkts: 'ets'", runtime)
         self.assertIn("toolbar.appendChild(label)", runtime)
 
     def test_validator_rejects_incomplete_new_code_block_chrome(self) -> None:

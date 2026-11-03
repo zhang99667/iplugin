@@ -1,6 +1,6 @@
 ---
 name: html-report
-version: 0.7.17
+version: 0.7.18
 tags:
   - report
   - html
@@ -31,7 +31,7 @@ SKILL.md 只保留触发、决策和执行路线。生成报告时按需要读�
 - `references/annotation-mode.md`：当用户要求离线批注模式（兼容旧称“评论模式”“审核模式”）、粘贴批注包、按内嵌批注更新报告、写回 Agent 处理回执或导出发布版时读取。
 - `assets/annotation-mode/`：批注模式的 CSS、HTML 容器和 JS 资产。普通生成报告时不要读取；维护批注 UI、轮次状态或发布版剥离逻辑时再修改这些文件，最终仍由 `inject_annotation_mode.py` 内联成单文件 HTML。
 - `../svg-tech-diagram/SKILL.md`：当报告需要复杂技术架构图、流程图、状态图或模块关系图时读取；由它负责 SVG 图的信息结构、绘制、PNG 渲染自审和可内联交付。
-- `scripts/highlight_code.py`：代码片段 HTML 转义和基础高亮脚本。报告包含代码、SQL、XML、JSON、配置片段、Objective-C / Swift / C-family 等语言片段、shell 命令或 diff 时必须用它生成可嵌入的 `.code-wrap` 片段；默认使用零依赖 `builtin` 引擎，复杂代码可用 `--engine auto` 尝试本机 Pygments 静态预渲染，不能静默安装依赖；展示 unified diff 修改点时使用 `--diff-view`，多文件 patch 会自动输出每文件一个 `.diff-card`。
+- `scripts/highlight_code.py`：代码片段 HTML 转义和基础高亮脚本。报告包含代码、SQL、XML、JSON、配置片段、Objective-C / Swift / C-family / ArkTS（ETS）等语言片段、shell 命令或 diff 时必须用它生成可嵌入的 `.code-wrap` 片段；默认使用零依赖 `builtin` 引擎，复杂代码可用 `--engine auto` 尝试本机 Pygments 静态预渲染，不能静默安装依赖；展示 unified diff 修改点时使用 `--diff-view`，多文件 patch 会自动输出每文件一个 `.diff-card`。
 - `scripts/build_review_workspace.py`：按 JSON 规格读取 2 到 3 份源码快照，生成安全静态高亮并输出可内联 Workspace 片段；不要手工拼含源码的 JSON `<script>`。
 - `scripts/assemble_report.py`：统一组件装配器。语义 HTML 和脚本生成片段准备完成后，用它自动检测组件、递归解析依赖并幂等内联 CSS/JS；不要手贴组件资产。
 - `scripts/inject_annotation_mode.py`：注入稳定的离线批注 UI；Agent 处理完成后通过 `--processed` 或 `--processed-round` 写入 `AgentReviewReceipt`。不要手写批注 JS 或处理回执节点。

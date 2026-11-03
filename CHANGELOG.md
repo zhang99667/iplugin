@@ -1,3 +1,11 @@
+## [0.24.4] - 2026-11-03
+### Added
+- html-report: `highlight_code.py` 新增 ETS/ArkTS 语言支持，识别装饰器、`struct`、ArkUI 常用类型，并在 `.ets` Diff 路径中自动启用 `language-ets` 高亮
+
+### Changed
+- html-report: 代码块运行时的语言标签新增 `ETS`，`arkts` 别名统一映射为 `ets`；补充语法与 Diff 回归测试和文档示例
+- html-report skill 从 `0.7.17` 升级到 `0.7.18`，插件版本升级到 `0.24.4`
+
 ## [0.24.3] - 2026-10-10
 ### Changed
 - remote-android-build: 远端中间产物清理策略可写进 `.remote-build.zsh`。新增 `PRUNE_BUILD`（`stale` / `all` / `off`）和 `PRUNE_BUILD_NAMES`；`--prune-build MODE` 覆盖配置。`DELETE_EXCLUDED=1` 仍兼容，等价于 `PRUNE_BUILD=all`

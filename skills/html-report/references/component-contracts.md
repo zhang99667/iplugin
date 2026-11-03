@@ -98,6 +98,7 @@ runtime 或 diff 表格。普通代码块的 `.code-toolbar` 使用 `span` 作�
 
 ```bash
 python3 skills/html-report/scripts/highlight_code.py --lang kotlin snippet.kt
+python3 skills/html-report/scripts/highlight_code.py --lang ets snippet.ets
 python3 skills/html-report/scripts/highlight_code.py --lang diff --diff-view patch.diff
 ```
 

@@ -23,6 +23,7 @@ SUPPORTED_LANGS = {
     "c",
     "cpp",
     "diff",
+    "ets",
     "go",
     "ini",
     "java",
@@ -52,6 +53,7 @@ LANG_ALIASES = {
     "jsx": "js",
     "typescript": "ts",
     "tsx": "ts",
+    "arkts": "ets",
     "c++": "cpp",
     "cc": "cpp",
     "cxx": "cpp",
@@ -97,6 +99,7 @@ LANGUAGE_LABELS = {
     "c": "C",
     "cpp": "C++",
     "diff": "Diff",
+    "ets": "ETS",
     "go": "Go",
     "ini": "INI",
     "java": "Java",
@@ -904,6 +907,60 @@ TYPES = {
     "php": {"array", "bool", "callable", "float", "int", "iterable", "mixed", "object", "string", "void"},
 }
 
+# ArkTS/ETS 复用 TypeScript 词法边界，再补声明式装饰器和 ArkUI 常用类型
+ARKTS_KEYWORDS = {
+    "@Builder",
+    "@BuilderParam",
+    "@Component",
+    "@ComponentV2",
+    "@Computed",
+    "@Concurrent",
+    "@Consumer",
+    "@Consume",
+    "@CustomDialog",
+    "@Entry",
+    "@Event",
+    "@Extend",
+    "@Link",
+    "@Local",
+    "@Monitor",
+    "@ObjectLink",
+    "@Observed",
+    "@Once",
+    "@Param",
+    "@Preview",
+    "@Prop",
+    "@Provide",
+    "@Provider",
+    "@Require",
+    "@State",
+    "@Styles",
+    "@Track",
+    "@Watch",
+    "struct",
+}
+KEYWORDS["ets"] = KEYWORDS["ts"] | ARKTS_KEYWORDS
+TYPES["ets"] = TYPES["ts"] | {
+    "AppStorage",
+    "AttributeModifier",
+    "Color",
+    "ComponentContent",
+    "CustomBuilder",
+    "Dimension",
+    "Environment",
+    "Length",
+    "LocalStorage",
+    "PersistentStorage",
+    "Resource",
+    "ResourceColor",
+    "ResourceStr",
+    "Router",
+    "UIAbility",
+    "UIContext",
+    "Want",
+    "WindowStage",
+}
+
 
 def css_span(class_name: str, text: str) -> str:
     return f'<span class="{class_name}">{html.escape(text)}</span>'
@@ -985,7 +1042,8 @@ def token_pattern(lang: str) -> re.Pattern[str]:
         comment = r"//[^\n]*|/\*[\s\S]*?\*/"
         string = r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`'
     number = r"\b(?:0[xX][0-9A-Fa-f_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?[uUlLfFdD]*)\b"
-    word = r"\b[A-Za-z_][A-Za-z0-9_]*\b"
+    # ETS 装饰器把 @ 一并纳入 token，才能在代码块里和普通标识符区分
+    word = r"@?[A-Za-z_][A-Za-z0-9_]*\b" if lang == "ets" else r"\b[A-Za-z_][A-Za-z0-9_]*\b"
     return re.compile(
         rf"(?P<comment>{comment})|(?P<string>{string})|(?P<number>{number})|(?P<word>{word})",
         re.MULTILINE,
@@ -1381,6 +1439,7 @@ def can_use_pygments() -> bool:
 def pygments_lexer_name(lang: str) -> str:
     return {
         "cpp": "cpp",
+        "ets": "typescript",
         "js": "javascript",
         "markdown": "markdown",
         "objc": "objective-c",
