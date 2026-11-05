@@ -1571,6 +1571,47 @@ index 1111111..2222222 100644
         self.assertNotIn("CSS.escape(", assembled)
         self.assertEqual([], self.validate_html(assembled))
 
+    def test_tabs_scope_toc_to_selected_panel_without_page_script(self) -> None:
+        body = """
+<div class="layout-with-toc">
+  <nav class="toc" aria-label="目录">
+    <div class="toc-header"><p class="toc-title">目录</p><button class="toc-toggle" type="button" aria-expanded="true" aria-label="收起目录" title="收起目录"><span class="toc-toggle-icon" aria-hidden="true">‹</span></button></div>
+    <p class="toc-group" data-tabs-label="panel-video">视频广告</p>
+    <a href="#video-summary" data-tabs-panel="panel-video">方案</a>
+    <a href="#live-summary" data-tabs-panel="panel-live">方案</a>
+  </nav>
+  <main>
+    <section class="report-tabs" data-tabs>
+      <div class="tabs" role="tablist" aria-label="需求点">
+        <button id="tab-video" class="tab-label" type="button" role="tab" aria-selected="true" aria-controls="panel-video">视频广告</button>
+        <button id="tab-live" class="tab-label" type="button" role="tab" aria-selected="false" aria-controls="panel-live">实况直播</button>
+      </div>
+      <div class="tab-content">
+        <section id="panel-video" class="tab-panel" role="tabpanel" aria-labelledby="tab-video"><h2 id="video-summary">视频方案</h2></section>
+        <section id="panel-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-live"><h2 id="live-summary">直播方案</h2></section>
+      </div>
+    </section>
+  </main>
+</div>
+"""
+        assembled, components = assemble_report.assemble_html(self.report_html("", body))
+
+        self.assertIn("tabs", components)
+        self.assertIn("toc", components)
+        self.assertIn("data-tabs-panel", assembled)
+        self.assertEqual(1, assembled.count('data-html-report-runtime="tabs"'))
+        self.assertNotIn("panel-video': '视频广告'", assembled)
+        self.assertEqual([], self.validate_html(assembled))
+
+        completed = subprocess.run(
+            ["node", str(SKILL_DIR / "scripts" / "tests" / "test_tabs_runtime.mjs")],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+        self.assertIn("PASS tabs runtime", completed.stdout)
+
     def test_tabs_validate_each_instance_and_aria_relationship(self) -> None:
         valid = """
 <section class="report-tabs" data-tabs>

@@ -1555,7 +1555,8 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   margin-bottom: 0;
 }
 .layout-with-toc.toc-collapsed .toc-title,
-.layout-with-toc.toc-collapsed .toc a {
+.layout-with-toc.toc-collapsed .toc a,
+.layout-with-toc.toc-collapsed .toc-group {
   display: none;
 }
 .layout-with-toc.toc-collapsed .toc-toggle {
@@ -1593,26 +1594,38 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 16px;
-  border-bottom: 2px solid var(--border);
+  margin: 0 0 16px;
+  padding: 2px 6px 0;
+  border-bottom: 1px solid #dbe7fb;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 100%);
 }
 .report-tabs .tab-label {
-  padding: 8px 18px;
+  position: relative;
+  padding: 10px 18px 12px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--muted);
-  font-size: 14px;
+  color: #64748b;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: -2px;
-  transition: color .15s, border-color .15s;
+  transition: color .15s;
   user-select: none;
 }
-.report-tabs .tab-label:hover,
+.report-tabs .tab-label:hover { color: var(--accent); }
 .report-tabs .tab-label[aria-selected="true"] {
   color: var(--accent);
-  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+.report-tabs .tab-label[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 .report-tabs .tab-label:focus-visible {
   outline: 2px solid var(--accent);
@@ -1622,6 +1635,16 @@ section[id], h2[id] { scroll-margin-top: 24px; }
 .report-tabs .tab-panel + .tab-panel { margin-top: 18px; }
 .report-tabs.tabs-ready .tab-panel + .tab-panel { margin-top: 0; }
 .report-tabs.tabs-ready .tab-panel[hidden] { display: none; }
+/* 目录分组只在标签页需要按页筛选章节时出现，未使用 data-tabs-panel 的目录不受影响。 */
+.toc-group {
+  margin: 12px 6px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.toc a[hidden],
+.toc .toc-group[hidden] { display: none; }
 /* html-report component: sortable-table */
 /* 可排序表格 CSS：只增强 .sortable，基础网格线由 table 组件提供。 */
 .sortable .sort-button {
@@ -2306,6 +2329,36 @@ main.rw-layout-wide {
             <section id="gallery-panel-empty" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-empty"><p class="muted">暂无内容。</p></section>
           </div>
         </section>
+        <p class="gallery-label">Directory follows the selected tab</p>
+        <div class="layout-with-toc">
+          <nav class="toc" aria-label="标签页目录示例">
+            <div class="toc-header">
+              <p class="toc-title">目录</p>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-label="收起目录" title="收起目录">
+                <span class="toc-toggle-icon" aria-hidden="true">‹</span>
+              </button>
+            </div>
+            <p class="toc-group" data-tabs-label="gallery-panel-video">视频广告</p>
+            <a href="#gallery-tabs-video" data-tabs-panel="gallery-panel-video">方案</a>
+            <a href="#gallery-tabs-live" data-tabs-panel="gallery-panel-live">方案</a>
+          </nav>
+          <section class="report-tabs" data-tabs>
+            <div class="tabs" role="tablist" aria-label="需求点">
+              <button id="gallery-tab-video" class="tab-label" type="button" role="tab" aria-selected="true" aria-controls="gallery-panel-video">视频广告</button>
+              <button id="gallery-tab-live" class="tab-label" type="button" role="tab" aria-selected="false" aria-controls="gallery-panel-live">实况直播</button>
+            </div>
+            <div class="tab-content">
+              <section id="gallery-panel-video" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-video">
+                <h3 id="gallery-tabs-video">视频广告方案</h3>
+                <p>当前页只显示自己的目录。</p>
+              </section>
+              <section id="gallery-panel-live" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-live">
+                <h3 id="gallery-tabs-live">实况直播方案</h3>
+                <p>切到这一页后，目录换成直播章节。</p>
+              </section>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="gallery-section" id="workspace">
@@ -2892,6 +2945,7 @@ main.rw-layout-wide {
     c: 'C',
     cpp: 'C++',
     diff: 'Diff',
+    ets: 'ETS',
     go: 'Go',
     ini: 'INI',
     java: 'Java',
@@ -2920,6 +2974,7 @@ main.rw-layout-wide {
     jsx: 'js',
     typescript: 'ts',
     tsx: 'ts',
+    arkts: 'ets',
     'c++': 'cpp',
     cc: 'cpp',
     hpp: 'cpp',
@@ -3156,16 +3211,29 @@ main.rw-layout-wide {
 <script data-html-report-runtime="tabs">
 /* HTML_REPORT_TABS_RUNTIME_START */
 (() => {
+  const panelIdOf = tab => tab.getAttribute('aria-controls') || '';
+
+  // 目录筛选挂在标签页上：只有写了 data-tabs-panel 的链接才跟随当前页，普通目录保持原样。
+  const scopeRoot = component => component.closest('.layout-with-toc') || document;
+  const ownedLinks = (component, panelIds) => Array.from(
+    scopeRoot(component).querySelectorAll('.toc a[data-tabs-panel]')
+  ).filter(link => panelIds.has(link.getAttribute('data-tabs-panel') || ''));
+  const ownedLabels = (component, panelIds) => Array.from(
+    scopeRoot(component).querySelectorAll('.toc [data-tabs-label]')
+  ).filter(label => panelIds.has(label.getAttribute('data-tabs-label') || ''));
+
   document.querySelectorAll('.report-tabs[data-tabs]').forEach(component => {
     if (component.dataset.tabsReady === 'true') return;
     const tabs = Array.from(component.querySelectorAll('[role="tab"]'));
     if (!tabs.length) return;
     component.dataset.tabsReady = 'true';
+    const panelIds = new Set(tabs.map(panelIdOf));
 
-    const activate = nextTab => {
+    const activate = (nextTab, focusTab = false) => {
+      const selectedId = panelIdOf(nextTab);
       tabs.forEach(tab => {
         const selected = tab === nextTab;
-        const controlledId = tab.getAttribute('aria-controls') || '';
+        const controlledId = panelIdOf(tab);
         // 用精确 id 比较定位面板，避免 file:// 环境依赖 CSS.escape 的浏览器实现版本。
         const panel = Array.from(component.querySelectorAll('[role="tabpanel"]'))
           .find(item => item.id === controlledId);
@@ -3173,6 +3241,14 @@ main.rw-layout-wide {
         tab.tabIndex = selected ? 0 : -1;
         if (panel) panel.hidden = !selected;
       });
+      ownedLinks(component, panelIds).forEach(link => {
+        link.hidden = (link.getAttribute('data-tabs-panel') || '') !== selectedId;
+      });
+      const selectedLabel = (nextTab.textContent || '').trim();
+      ownedLabels(component, panelIds).forEach(label => {
+        if (selectedLabel) label.textContent = selectedLabel;
+      });
+      if (focusTab) nextTab.focus();
     };
 
     const initial = tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0];
@@ -3189,8 +3265,16 @@ main.rw-layout-wide {
         else if (event.key === 'End') nextIndex = tabs.length - 1;
         else return;
         event.preventDefault();
-        activate(tabs[nextIndex]);
-        tabs[nextIndex].focus();
+        activate(tabs[nextIndex], true);
+      });
+    });
+
+    // 点到另一页的目录锚点时先切页，锚点跳转仍交给浏览器。
+    ownedLinks(component, panelIds).forEach(link => {
+      link.addEventListener('click', () => {
+        const panelId = link.getAttribute('data-tabs-panel') || '';
+        const tab = tabs.find(item => panelIdOf(item) === panelId);
+        if (tab && tab.getAttribute('aria-selected') !== 'true') activate(tab);
       });
     });
   });

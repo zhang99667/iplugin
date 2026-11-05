@@ -84,7 +84,7 @@
     },
     "tabs": {
       "category": "behavior",
-      "description": "支持键盘导航并具备无 JS 回退的标签页",
+      "description": "支持键盘导航、无 JS 回退，并可按当前页筛选目录的标签页",
       "dependencies": ["base"],
       "styles": ["tabs/style.css"],
       "scripts": ["tabs/runtime.js"],

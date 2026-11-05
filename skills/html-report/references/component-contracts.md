@@ -30,7 +30,7 @@
 | `image-lightbox` | `.image-lightbox-trigger[data-image-lightbox]` | `base` | 原图链接直接打开 |
 | `diagram` | `.diagram-block` / `.tech-diagram` | `base` | SVG 和 caption 可读 |
 | `toc` | `.layout-with-toc` / `.toc-toggle` | `base` | 目录默认展开且锚点可用 |
-| `tabs` | `.report-tabs[data-tabs]` | `base` | 所有面板按顺序展示 |
+| `tabs` | `.report-tabs[data-tabs]` | `base` | 所有面板按顺序展示；目录分组也全部可见 |
 | `sortable-table` | `table.sortable` | `table` | 保留原始表格顺序 |
 | `review-workspace` | `.review-workspace` | `base`、`interactions`、`file-location`、`code-block` | 首文件静态快照可读 |
 
@@ -165,12 +165,13 @@ JS 时切换视觉态不启用，语言标签、源码仍保持可读和可选�
 
 ## 8. Tabs
 
-只有 2 到 3 个并列视角才使用 Tabs。根节点、按钮和面板必须保留完整 ARIA 关联；runtime
-启动前所有面板都显示，避免脚本失败后内容消失。
+只有 2 到 3 个并列视角才使用 Tabs。同一份文档拆成多个需求点、方案或视角时，用标签页分页，
+不要拆成多份报告。根节点、按钮和面板必须保留完整 ARIA 关联；runtime 启动前所有面板都显示，
+避免脚本失败后内容消失。
 
 ```html
 <section class="report-tabs" data-tabs>
-  <div class="tabs" role="tablist" aria-label="报告视图">
+  <div class="tabs" role="tablist" aria-label="需求点">
     <button id="tab-findings" class="tab-label" type="button" role="tab"
             aria-selected="true" aria-controls="panel-findings">问题</button>
     <button id="tab-fixes" class="tab-label" type="button" role="tab"
@@ -186,6 +187,18 @@ JS 时切换视觉态不启用，语言标签、源码仍保持可读和可选�
 ```
 
 键盘支持左右方向键、Home 和 End。一个视角不要套 Tabs。
+
+同一份长文档的目录需要跟着当前页切换时，给目录链接写 `data-tabs-panel`，值等于对应面板 id。
+分组标题写 `data-tabs-label`，runtime 会把它改成当前标签的可见文字。未写这些标记的目录不受影响。
+无 JS 时所有分组和链接都显示。
+
+```html
+<aside class="toc" aria-label="目录">
+  <p class="toc-group" data-tabs-label="panel-findings">问题</p>
+  <a href="#cause" data-tabs-panel="panel-findings">根因</a>
+  <a href="#fix" data-tabs-panel="panel-fixes">修复</a>
+</aside>
+```
 
 ## 9. 可排序表格
 

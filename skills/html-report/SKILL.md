@@ -1,6 +1,6 @@
 ---
 name: html-report
-version: 0.7.18
+version: 0.7.19
 tags:
   - report
   - html

@@ -81,7 +81,8 @@
   margin-bottom: 0;
 }
 .layout-with-toc.toc-collapsed .toc-title,
-.layout-with-toc.toc-collapsed .toc a {
+.layout-with-toc.toc-collapsed .toc a,
+.layout-with-toc.toc-collapsed .toc-group {
   display: none;
 }
 .layout-with-toc.toc-collapsed .toc-toggle {

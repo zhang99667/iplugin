@@ -213,6 +213,36 @@
             <section id="gallery-panel-empty" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-empty"><p class="muted">暂无内容。</p></section>
           </div>
         </section>
+        <p class="gallery-label">Directory follows the selected tab</p>
+        <div class="layout-with-toc">
+          <nav class="toc" aria-label="标签页目录示例">
+            <div class="toc-header">
+              <p class="toc-title">目录</p>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-label="收起目录" title="收起目录">
+                <span class="toc-toggle-icon" aria-hidden="true">‹</span>
+              </button>
+            </div>
+            <p class="toc-group" data-tabs-label="gallery-panel-video">视频广告</p>
+            <a href="#gallery-tabs-video" data-tabs-panel="gallery-panel-video">方案</a>
+            <a href="#gallery-tabs-live" data-tabs-panel="gallery-panel-live">方案</a>
+          </nav>
+          <section class="report-tabs" data-tabs>
+            <div class="tabs" role="tablist" aria-label="需求点">
+              <button id="gallery-tab-video" class="tab-label" type="button" role="tab" aria-selected="true" aria-controls="gallery-panel-video">视频广告</button>
+              <button id="gallery-tab-live" class="tab-label" type="button" role="tab" aria-selected="false" aria-controls="gallery-panel-live">实况直播</button>
+            </div>
+            <div class="tab-content">
+              <section id="gallery-panel-video" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-video">
+                <h3 id="gallery-tabs-video">视频广告方案</h3>
+                <p>当前页只显示自己的目录。</p>
+              </section>
+              <section id="gallery-panel-live" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-live">
+                <h3 id="gallery-tabs-live">实况直播方案</h3>
+                <p>切到这一页后，目录换成直播章节。</p>
+              </section>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="gallery-section" id="workspace">
