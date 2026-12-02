@@ -1,6 +1,6 @@
 ---
 name: html-report
-version: 0.7.19
+version: 0.7.20
 tags:
   - report
   - html
@@ -66,7 +66,7 @@ SKILL.md 只保留触发、决策和执行路线。生成报告时按需要读�
 2. 决定要生成 HTML 后，读取 `references/content-rules.md`，判断文档类型、目标读者和阅读任务，先拟一条适合材料的叙事主线与提纲。转换已有文档时优先保留已经清晰的宏观结构。
 3. 如果报告属于技术方案、技术调研、问题排查/修复方案、代码评审、验收报告、选型对比或项目总结，读取 `references/artifact-patterns.md`，用对应清单检查必要内容是否齐全；不要逐项复制为章节，可以改名、排序、合并或省略不适用项。
 4. 读取 `references/visual-rules.md`，选择必要的视觉结构和交互。保持克制，不为装饰添加复杂交互。
-5. 报告需要复杂技术架构图、流程图、状态图或模块关系图时，读取 `../svg-tech-diagram/SKILL.md` 及其相关 references，生成可内联 SVG；该图必须先渲染 PNG 并完成自审，再嵌入 HTML。
+5. 报告需要复杂技术架构图、流程图、状态图或模块关系图时，读取 `../svg-tech-diagram/SKILL.md` 及其相关 references，生成可内联 SVG；该图必须先渲染 PNG 并完成自审，再内联到 HTML。绘制时提供报告主题、正文实际宽度和相邻图注。内联时每个图实例使用独立的 ID 前缀和作用域样式，检查窄屏下文字及连线是否仍可读。
 6. 代码评审需要多文件、2 到 4 版本完整源码审阅，或用户明确要求 Workspace / 审阅台时，读取 `references/review-workspace.md`，准备源码快照和 JSON 规格，再用 `scripts/build_review_workspace.py` 生成组件；Workspace 放在 Findings / 改动概览之后，不能替代真实 unified diff。基线升级的四方源码对照用桌面 `source-review-workspace` 收集仓库和 ref，本组件只负责页面。
 7. 报告包含代码、SQL、XML、JSON、配置片段、shell 命令或 diff 时，先用 `scripts/highlight_code.py` 生成高亮 HTML 片段，再嵌入报告；不要手写裸 `<pre><code>`。多文件 unified diff 直接把完整 patch 交给 `--diff-view`，由脚本自动拆成每文件一张卡片，不要把脚本输出重新合并。
 8. 写 HTML 时读取 `references/css-template.md` 和实际使用组件在 `references/component-contracts.md` 中的章节。先完成语义正文，再执行 `python3 skills/html-report/scripts/assemble_report.py <source-html> -o <final-html>`；普通表格、IDE 跳转、图片灯箱、目录、Tabs 和排序结构必须遵守组件契约。
