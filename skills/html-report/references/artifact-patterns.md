@@ -141,7 +141,7 @@ HTML 表现建议：
 
 可选增强：
 
-- 多版本 Review Workspace：只有评审涉及多个文件，且需要在 2 到 3 份完整源码之间判断整文件关系、参考行或差异化标记时加入。放在 Findings / 改动概览之后，真实补丁之前；按 `references/review-workspace.md` 用构建脚本生成。
+- 多版本 Review Workspace：只有评审涉及多个文件，且需要在 2 到 4 份完整源码之间判断整文件关系、参考行或差异化标记时加入。放在 Findings / 改动概览之后，真实补丁之前；按 `references/review-workspace.md` 用构建脚本生成。
 
 HTML 表现建议：
 

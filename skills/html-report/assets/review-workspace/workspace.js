@@ -15,6 +15,19 @@
     return new Set(Array.isArray(values) ? values : []);
   }
 
+  function escapeText(value) {
+    return String(value).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+  }
+
+  function wrapFileName(filename) {
+    const value = String(filename || "");
+    const dot = value.lastIndexOf(".");
+    const stem = dot > 0 ? value.slice(0, dot) : value;
+    const suffix = dot > 0 ? value.slice(dot) : "";
+    const parts = stem.split(/[_-]+|(?=[A-Z])/).filter(Boolean);
+    return parts.map(escapeText).join("<wbr>") + escapeText(suffix);
+  }
+
   function ideHref(file) {
     // 新 runtime 优先读取 ideHref，并兼容历史报告中的 ideaHref
     return file?.ideHref || file?.ideaHref || "";
@@ -63,6 +76,7 @@
       this.currentId = this.config.files[0]?.id || "";
       this.syncScroll = true;
       this.diffOnly = false;
+      this.fontScale = 1;
       this.syncing = false;
       this.reviewed = this.loadReviewed();
       this.elements = {};
@@ -74,7 +88,7 @@
       }
       const config = JSON.parse(this.dataNode.textContent || "{}");
       if (!Array.isArray(config.versions) || config.versions.length < 2 || config.versions.length > 3) {
-        throw new Error("Review Workspace 只支持 2 到 3 个版本");
+        throw new Error("Review Workspace 只支持 2 到 4 个版本");
       }
       if (!Array.isArray(config.files) || !config.files.length) {
         throw new Error("Review Workspace 至少需要一个文件");
@@ -107,6 +121,7 @@
       this.renderPanes();
       this.bindEvents();
       this.renderFile(this.currentId);
+      this.applyFont();
       this.shell.dataset.reviewWorkspaceReady = "true";
     }
 
@@ -118,6 +133,11 @@
           <select class="rw-input" data-rw-role="status-filter" aria-label="按结论筛选"></select>
           <button class="rw-button is-active" data-rw-role="sync" type="button">同步滚动：开</button>
           <button class="rw-button" data-rw-role="diff" type="button">只看差异：关</button>
+          <span class="rw-zoom-group">
+            <button class="rw-button" data-rw-role="font-down" type="button" aria-label="缩小字号">A-</button>
+            <span class="rw-zoom-label" data-rw-role="font-label">100%</span>
+            <button class="rw-button" data-rw-role="font-up" type="button" aria-label="放大字号">A+</button>
+          </span>
           <button class="rw-button" data-rw-role="focus" type="button">跳到参考行</button>
           <select class="rw-input" data-rw-role="jump-version" aria-label="跳转版本"></select>
           <input class="rw-input rw-line-input" data-rw-role="jump-line" type="number"
@@ -217,6 +237,8 @@
       this.elements["status-filter"].addEventListener("change", () => this.renderNav());
       this.elements.sync.addEventListener("click", () => this.toggleSync());
       this.elements.diff.addEventListener("click", () => this.toggleDiff());
+      this.elements["font-down"].addEventListener("click", () => this.changeFont(-1));
+      this.elements["font-up"].addEventListener("click", () => this.changeFont(1));
       this.elements.focus.addEventListener("click", () => this.jumpToFocus());
       this.elements.jump.addEventListener("click", () => this.jumpFromToolbar());
       this.elements["jump-line"].addEventListener("keydown", event => {
@@ -351,7 +373,9 @@
         button.classList.toggle("is-active", file.id === this.currentId);
         button.classList.toggle("is-reviewed", this.reviewed.has(file.id));
 
-        button.appendChild(createElement("span", "rw-file-name", file.filename));
+        const name = createElement("span", "rw-file-name");
+        name.innerHTML = wrapFileName(file.filename);
+        button.appendChild(name);
         const sub = createElement("span", "rw-file-sub");
         sub.append(
           createElement("span", `rw-status rw-tone-${status.tone || "neutral"}`, status.label || "未分类"),
@@ -367,6 +391,29 @@
       this.syncScroll = !this.syncScroll;
       this.elements.sync.textContent = `同步滚动：${this.syncScroll ? "开" : "关"}`;
       this.elements.sync.classList.toggle("is-active", this.syncScroll);
+    }
+
+    fontSteps() {
+      return [0.9, 1, 1.15, 1.35, 1.6, 1.9];
+    }
+
+    changeFont(direction) {
+      const steps = this.fontSteps();
+      const index = steps.indexOf(this.fontScale);
+      const next = steps[Math.min(steps.length - 1, Math.max(0, (index < 0 ? 1 : index) + direction))];
+      if (next === this.fontScale) return;
+      this.fontScale = next;
+      this.applyFont();
+    }
+
+    applyFont() {
+      const fontSize = `${Math.round(12 * this.fontScale)}px`;
+      this.mountPoint.querySelectorAll(".rw-code-scroll").forEach(scroll => {
+        scroll.style.fontSize = fontSize;
+      });
+      this.elements["font-label"].textContent = `${Math.round(this.fontScale * 100)}%`;
+      this.elements["font-down"].disabled = this.fontScale === this.fontSteps()[0];
+      this.elements["font-up"].disabled = this.fontScale === this.fontSteps()[this.fontSteps().length - 1];
     }
 
     toggleDiff() {

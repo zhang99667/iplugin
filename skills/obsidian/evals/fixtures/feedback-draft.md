@@ -2,6 +2,7 @@
 publish: false
 type: note
 topic: Orbit Plugin
+tags: [Orbit, Plugin]
 ---
 ## 定义与边界
 Orbit Plugin 是本地目录包，不是常驻服务。

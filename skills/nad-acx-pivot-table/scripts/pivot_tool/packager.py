@@ -200,7 +200,7 @@ def create_xlsx_with_pivot(
     # 共享字符串
     ss_xml, ss_map = build_shared_strings(config, headers, rows)
 
-    # 静态 XML
+    # 正负色不在生成时写入。透视表条件格式会让 Excel 判定文件损坏。
     static = build_static_xml(config)
 
     # 打包为 xlsx (zip)

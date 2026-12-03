@@ -5,6 +5,7 @@
 | 名称 | 退役版本 | 原因 | 替代方式 |
 | --- | --- | --- | --- |
 | `session-rename` | `0.22.11` | Codex 与 Claude telemetry 均无实际任务命中，且能力仅适用于 Claude Code 会话标题 | 需要标题时直接给出标题建议；需要自动化时按当时平台能力重新设计 |
+| `commercial-sql-writer` | `0.24.5` | 商业 SQL 口径迁移到 SQL Workspace，退出通用插件分发 | SQL Workspace 的 `skills/commercial-sql-writer` |
 
 ## 归档约束
 

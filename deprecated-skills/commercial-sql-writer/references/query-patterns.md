@@ -2,85 +2,125 @@
 
 模板用于快速生成结构，不代表字段一定齐全。落地前必须结合 `table-guide.md` 和 `metric-rules.md` 做字段确认和自查。
 
-## 0. 商业大盘展点消转母版优先
+## 0. 商业大盘展点消转母版优先（2026-10 爱迪生口径）
 
-多数商业需求不是从零写 SQL，而是在成熟的大盘展点消转 SQL 上做最小改写。优先保留这条主结构：
+**不要再用** `ocpx_charge_hour ∪ video_play_conv ∪ 旧电商 ROI ∪ 短剧 118` 那套 t2。仓库里 `02_整体收益_展点消转_167659`、24732 的 `170501_02/03`、25300 的 `170502_03_..._r1`、webpanel 无 `_r2` 的曝光/智能体 SQL 都是旧口径，只追溯已跑结果。
+
+现行母版是按 `trans_type` 三分支 UNION，再按维度汇总。文档：[爱迪生 tcharge 计算口径](https://ku.baidu-int.com/knowledge/HFVrC7hq1Q/K4aC71pX9v/AUp75nm-vA/hXB8AExTk8gKzF)。相对如流 §2.1 原文：去掉 `bid_type = 3`，非电商不再排除 `trans_type` 14/78。
 
 ```text
 outer group by 维度
-  t1: asp_view 展点消
-      event_day / searchid_decimal / ideaid / cmatch / exp_id / trans_type
-      eshow / click / charge
-  LEFT JOIN
-  t2: 转化和目标成本
-      ocpx_charge_hour 点击转化
-      UNION ALL video_play_conv 视频/播放转化
-      UNION ALL all_convert ROI/特殊转化价值
-      group by search_id, idea_id
-  ON t1.searchid_decimal = t2.search_id
- AND t1.ideaid = t2.idea_id
+  UNION ALL 非电商非短剧
+    asp_view LEFT JOIN feed_ocpc_all_convert（浅/深转）
+    trans_type NOT IN (80-88, 90, 118, 148, 159)
+  UNION ALL 电商
+    asp_view + ods_ocpc_all_convert
+    trans_type IN (80-88, 90)
+    ds_roi_tag = 90roi / 80mingtou / 80antou / NOT_ROI
+  UNION ALL 短剧
+    IAP 118 + IAA 148/159（1501/1833）
 ```
 
-默认输出指标：
+默认输出仍可只出五列；`gmv / expected_charge / cbid / ctrq / incentive` 仅在用户明确要时带上：
 
 ```sql
-SUM(eshow) AS eshow,
-SUM(click) AS click,
+SUM(eshows) AS eshow,
+SUM(clicks) AS click,
 SUM(charge) AS charge,
-SUM(CAST(convert_num AS INT)) AS total_convert_num,
-SUM(target_charge) AS total_target_charge
+SUM(tcharge) AS tcharge,
+SUM(convs) AS conv
 ```
+
+charge：`IF(bid_type=2 OR (bid_type=3 AND pricing_type=1), price/100000, price/100)`。CPC **不要**再写 `clk * price / 100`。
 
 改写原则：
 
-- 改日期、实验号、`cmatch`、`event_type`、端、维度时，优先 patch 现有母版 SQL。
-- 用户说“大盘”且上下文是 719 时，优先使用 `event_type = 'browser' AND cmatch = '719'`。
-- 需要“覆盖部分/命中过某事件/命中过某物料”的展点消转时，不要另写孤立 SQL；把命中集合内联到 `t1` 展点消集合，或在 `t1` 前加 `hit_pv` 后再复用原 `t2`。
-- 只有用户明确要求简化版、快速估算、单表趋势时，才使用下面的简化模板。
+- 改日期、实验号、`cmatch`、`event_type`、端、维度时，patch 三分支里的过滤，不要回到旧 t2。
+- 用户说“大盘”且上下文是 719 时，优先 `event_type = 'browser' AND cmatch = '719'`；需要按物料下钻时保留 `mt_id`。
+- 覆盖部分：命中集合（ALS 103 等）INNER JOIN 到展点消，转化/tcharge 仍用这套三分支，不要另写孤立 SQL。
+- 落地参考：`project/FEEDADS-25300 .../sql/170502_03_整体收益_..._r2.sql`（大盘）；`project/webpanel 半屏统一/sql/曝光部分展点消_..._r2.sql`（覆盖）。
 
-覆盖部分常见改法：
+骨架（日期/实验号/cmatch 自行替换；外层维度按需求改）：
 
 ```sql
--- 保留原大盘 t1 的展点消字段和 charge 口径，只在 t1 内增加命中集合约束
+SELECT
+    event_day,
+    exp_id,
+    SUM(eshows) AS eshow,
+    SUM(clicks) AS click,
+    SUM(charge) AS charge,
+    SUM(tcharge) AS tcharge,
+    SUM(convs) AS conv
 FROM (
-    SELECT
-        event_day,
-        searchid_decimal,
-        ideaid,
-        cmatch,
-        trans_type,
-        eshow,
-        clk AS click,
-        CASE
-            WHEN (bid_type = '3' AND pricing_type = '1') OR bid_type = '2'
-            THEN price / 1000 / 100
-            ELSE clk * price / 100
-        END AS charge
-    FROM fc_nad.nativeads_feed_asp_view
-    WHERE event_day BETWEEN '${start_day}' AND '${end_day}'
-        AND event_type = '${event_type}'
-        AND cmatch = '${cmatch}'
-        -- 原实验过滤保留
-        -- AND (ovl_exp LIKE '%${exp_id}-0%' OR ovl_exp LIKE '%${exp_id}-dz%')
-) t1
-INNER JOIN (
-    SELECT DISTINCT
-        event_day,
-        search_id,
-        idea_id
-    FROM fc_nad.nativeads_ods_als_common
-    WHERE event_day BETWEEN '${start_day}' AND '${end_day}'
-        AND log_type IN (${log_type_list})
-        -- AND page IN (${page_list})
-        -- AND area IN (${area_list})
-) hit
-    ON t1.event_day = hit.event_day
-    AND t1.searchid_decimal = hit.search_id
-    AND t1.ideaid = hit.idea_id
--- 后续继续 LEFT JOIN 原 t2 转化目标成本
+    (
+        SELECT
+            t1.event_day,
+            regexp_extract(ovl_exp, '(${exp_id}-[a-z0-9]+)') AS exp_id,
+            SUM(eshow) AS eshows,
+            SUM(clk) AS clicks,
+            SUM(IF(bid_type = 2 OR (bid_type = 3 AND pricing_type = 1), price / 100000, price / 100)) AS charge,
+            SUM(IF((is_hc_alter_bid = 1 AND t1.closedloop_cpa_type NOT IN ('28', '29')), deep_conv * slp_cpa_bid / 100.0, shallow_conv * ocpc_bid / 100.0)) AS tcharge,
+            SUM(IF((is_hc_alter_bid = 1 AND t1.closedloop_cpa_type NOT IN ('28', '29')), deep_conv, shallow_conv)) AS convs
+        FROM fc_nad.nativeads_feed_asp_view t1
+        LEFT JOIN (
+            SELECT
+                event_day, search_id, idea_id, cmatch,
+                MAX(IF(trans_type = convert_type, IF(trans_type = 20, total_num, 1), 0)) AS shallow_conv,
+                MAX(IF(deep_trans_type = convert_type, total_num, 0)) AS deep_conv
+            FROM fc_nad.nativeads_feed_ocpc_all_convert
+            WHERE (trans_type = convert_type OR deep_trans_type = convert_type)
+                AND event_day BETWEEN '${start_day}' AND '${end_day}'
+                AND cmatch IN (${cmatch_list})
+            GROUP BY 1, 2, 3, 4
+        ) t2
+            ON t1.searchid_decimal = t2.search_id
+            AND t1.ideaid = t2.idea_id
+            AND t1.cmatch = t2.cmatch
+            AND t1.event_day = t2.event_day
+        WHERE event_day BETWEEN '${start_day}' AND '${end_day}'
+            AND event_type IN (${event_type_list})
+            AND t1.cmatch IN (${cmatch_list})
+            AND trans_type NOT IN (80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 118, 148, 159)
+            AND ovl_exp RLIKE '${exp_id}-(0|dz)'
+        GROUP BY 1, 2
+    )
+    UNION ALL
+    (
+        -- 电商：trans_type IN (80-88, 90)，ods_ocpc_all_convert，ds_roi_tag / troi
+        SELECT event_day, exp_id, SUM(eshow), SUM(clk), SUM(charge),
+            SUM(IF(ds_roi_tag = 'NOT_ROI', ocpc_bid * convert_num2 / 100.0, convert_value / 100.0 / troi)),
+            SUM(convert_num2)
+        FROM ...
+        GROUP BY 1, 2
+    )
+    UNION ALL
+    (
+        -- 短剧：trans_type IN (118, 148, 159)，IAP + IAA 1501/1833
+        SELECT event_day, exp_id, SUM(eshow), SUM(clk), SUM(charge), SUM(tcharge), SUM(convs)
+        FROM ...
+        GROUP BY 1, 2
+    )
+) a
+GROUP BY 1, 2
+```
+
+覆盖部分常见改法：保留三分支，只在展点消侧加命中集合。
+
+```sql
+-- 半屏 / 按钮可见等：ALS 命中 INNER JOIN asp，转化仍用上面三分支
+FROM hit_pv t0
+INNER JOIN asp_with_new_charge t1
+    ON t0.search_id = t1.searchid_decimal
+    AND t0.idea_id = t1.ideaid
+LEFT JOIN new_tcharge_three_branch t2
+    ON t1.searchid_decimal = t2.search_id
+    AND t1.ideaid = t2.idea_id
+    AND t1.event_day = t2.event_day
 ```
 
 ## 1. 展点消大盘
+
+只要曝光/点击/消费、不要 tcharge 时用这段。消费请与现行大盘对齐：`price/100000` 或 `price/100`，不要用 `clk * price`。完整展点消转仍用上面的三分支。
 
 ```sql
 WITH base AS (
@@ -93,11 +133,11 @@ WITH base AS (
         SUM(CAST(clk AS BIGINT)) AS click,
         SUM(
             CASE
-                WHEN (bid_type = '3' AND pricing_type = '1') OR bid_type = '2'
-                THEN CAST(price AS DOUBLE) / 1000
-                ELSE CAST(clk AS DOUBLE) * CAST(price AS DOUBLE)
+                WHEN bid_type = '2' OR (bid_type = '3' AND pricing_type = '1')
+                THEN CAST(price AS DOUBLE) / 100000
+                ELSE CAST(price AS DOUBLE) / 100
             END
-        ) / 100 AS charge
+        ) AS charge
     FROM fc_nad.nativeads_feed_asp_view
     WHERE event_day BETWEEN '${start_day}' AND '${end_day}'
         AND event_type = '${event_type}'
@@ -142,11 +182,11 @@ WITH asp AS (
         SUM(CAST(clk AS BIGINT)) AS click,
         SUM(
             CASE
-                WHEN (bid_type = '3' AND pricing_type = '1') OR bid_type = '2'
-                THEN CAST(price AS DOUBLE) / 1000
-                ELSE CAST(clk AS DOUBLE) * CAST(price AS DOUBLE)
+                WHEN bid_type = '2' OR (bid_type = '3' AND pricing_type = '1')
+                THEN CAST(price AS DOUBLE) / 100000
+                ELSE CAST(price AS DOUBLE) / 100
             END
-        ) / 100 AS charge
+        ) AS charge
     FROM fc_nad.nativeads_feed_asp_view
     WHERE event_day BETWEEN '${start_day}' AND '${end_day}'
         AND event_type = '${event_type}'
@@ -180,7 +220,9 @@ GROUP BY event_day, exp_group, cmatch, trans_type
 ORDER BY event_day, exp_group, cmatch, trans_type;
 ```
 
-## 3. 展点消 join 转化
+## 3. 展点消 join 转化（非大盘、OCPX 单表简化）
+
+大盘收益不要用这段，用上面的三分支母版。只有用户明确只要点击转化表、快速估算时才用。
 
 ```sql
 WITH asp AS (

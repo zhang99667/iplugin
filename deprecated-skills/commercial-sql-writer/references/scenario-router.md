@@ -8,13 +8,14 @@
 
 优先：
 - 主表：`fc_nad.nativeads_feed_asp_view`
-- 母版：`query-patterns.md` 的“商业大盘展点消转母版优先”
+- 母版：`query-patterns.md` 的「2026-10 爱迪生三分支」，不要抄 `charge_hour ∪ video_play_conv`
 - 必问/必推断：日期、`event_type`、`cmatch`、端、维度
 
 注意：
-- 绝大多数商业大盘 SQL 都围绕 `t1` 展点消和 `t2` 转化/目标成本展开；不要轻易完全重写成另一套结构。
-- 用户说“大盘”且上下文没有额外说明时，通常不是只要展点消，而是要 `eshow/click/charge/convert_num/target_charge`。
+- 大盘是非电商 all_convert / 电商 ROI / 短剧 IAP+IAA 三分支 UNION，不是旧 t1 LEFT JOIN t2。
+- 用户说“大盘”且上下文没有额外说明时，通常要 `eshow/click/charge/tcharge/conv`。
 - 上下文为 719 时，默认绑定 `event_type = 'browser' AND cmatch = '719'`。
+- 仓库停用母版：`02_整体收益_展点消转_167659`、24732 的 `170501_02/03`、25300 的 `..._r1`。在跟参考：25300 `..._r2`、webpanel `曝光部分/智能体 ..._r2`。
 
 ## 实验效果
 
@@ -55,7 +56,7 @@
 - 模板：`query-patterns.md` 的“ALS 事件命中后回看展点消”
 
 常见条件：
-- 半屏/覆盖部分的展点消转，一般是在大盘展点消转母版上加命中集合，而不是另写一套孤立 SQL。
+- 半屏/覆盖部分的展点消转，一般是在**新三分支**上加命中集合，而不是另写一套孤立 SQL，也不要再拼旧 t2。
 - `log_type` 需要按事件确认，历史半屏曝光常见 `103`
 - `page` 可能是 `NAD_POP_WEB_PANEL`、`NAVIDEO_POP_WEB_PANEL` 等
 - `product_id` 和 `event_type` 需要结合端和场景确认

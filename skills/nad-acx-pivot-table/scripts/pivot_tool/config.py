@@ -31,6 +31,7 @@ class DataFieldDef:
     base_field: str | None = None       # percentDiff 的基准字段名
     base_item: int = 0
     num_fmt_id: int = 0
+    color_scale: str | None = None      # "red_positive_green_negative"
 
 
 @dataclass
@@ -106,6 +107,7 @@ def _parse_data_field(d: dict) -> DataFieldDef:
         base_field=d.get("base_field"),
         base_item=d.get("base_item", 0),
         num_fmt_id=d.get("num_fmt_id", 0),
+        color_scale=d.get("color_scale"),
     )
 
 
@@ -179,6 +181,8 @@ def validate_config(config: PivotConfig) -> list[str]:
             errors.append(f"data_field {df.name!r} 引用了不存在的字段: {df.source_field!r}")
         if df.show_data_as != "normal" and df.base_field and df.base_field not in col_names:
             errors.append(f"data_field {df.name!r} 的 base_field 引用了不存在的列: {df.base_field!r}")
+        if df.color_scale not in {None, "red_positive_green_negative"}:
+            errors.append(f"data_field {df.name!r} 的 color_scale 无效: {df.color_scale!r}")
     for f in config.pivot_layout.filter_fields:
         if f not in col_names:
             errors.append(f"filter_fields 引用了不存在的列: {f!r}")

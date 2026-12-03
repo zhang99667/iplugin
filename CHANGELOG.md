@@ -1,3 +1,17 @@
+## [0.24.6] - 2026-11-10
+### Changed
+- icafe-delivery-archive: 新任务目录建在当前季度目录（如 `26Q4/`），名字带 `【进行中】` 前缀并写 README 入口；建目录前按卡片号在各季度目录和根目录查重
+- icafe-delivery-archive: 新增「状态流转」，上车、推全、下线、hold、取消时用需求交付的 `workspace/tools/rename_task.py` 换前缀；状态定义以需求交付 `workspace/rules/task-status.md` 为准
+- html-report: Review Workspace 从 2 到 3 个版本扩展到 2 到 4 个版本；代码高亮新增 Gradle
+- nad-acx-pivot-table、obsidian: 口径、模板和校验的既有本地修订一并纳入
+- 插件版本升级到 0.24.6
+
+## [0.24.5] - 2026-10-23
+### Changed
+- 将 commercial-sql-writer 的维护源迁入 SQL Workspace，保留迁移时已有的商业 SQL 口径修改；原目录归档到 deprecated-skills
+- 从活跃清单、两个 manifest 和 Codex 默认提示中移除该 Skill；sql-exp-replace、datapilot-sql-runner、nad-acx-pivot-table 继续在本插件维护
+- 插件版本升级到 0.24.5。远端已占用 0.24.4（html-report ETS 高亮），本次退役顺延
+
 ## [0.24.4] - 2026-11-03
 ### Added
 - html-report: `highlight_code.py` 新增 ETS/ArkTS 语言支持，识别装饰器、`struct`、ArkUI 常用类型，并在 `.ets` Diff 路径中自动启用 `language-ets` 高亮

@@ -2,6 +2,7 @@
 publish: false
 type: note
 topic: "{{topic}}"
+tags: [{{tags}}]
 ---
 ## {{conclusion_title}}
 {{core_conclusion}}

@@ -9,7 +9,7 @@
       "expected_output": "选择快速笔记模式，用 brief-lite 约束范围，生成带 note front matter 的短文，不扩写成 Binder 百科。",
       "expectations": [
         "使用快速笔记而不是公开文章流程。",
-        "包含 publish、type: note 和稳定 topic。",
+        "包含 publish、type: note、稳定 topic 和非空行内 tags。",
         "正文控制在少量章节并直接给结论。",
         "不虚构外部事实或不存在的双链。"
       ]
@@ -46,7 +46,7 @@
       "expectations": [
         "完整读取旧文和已有 front matter。",
         "保留 aliases、cssclasses 和未要求修改的正文。",
-        "无法判断发布形态时使用 publish: false、type: note 和稳定 topic。",
+        "无法判断发布形态时使用 publish: false、type: note、稳定 topic 和非空 tags。",
         "通过 diff 确认没有整篇重写。"
       ]
     },

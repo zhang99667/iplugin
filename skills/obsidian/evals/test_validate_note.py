@@ -63,6 +63,7 @@ tags: [AI, Agent, Engineering]
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 核心结论
 正文。
@@ -73,11 +74,29 @@ topic: AI
         )
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_note_requires_tags(self) -> None:
+        result = self.run_validator(
+            """---
+publish: false
+type: note
+topic: AI
+---
+## 结论
+正文。
+
+---
+## 相关笔记
+"""
+        )
+        self.assertEqual(1, result.returncode)
+        self.assertIn("tags", result.stderr)
+
     def test_note_requires_topic(self) -> None:
         result = self.run_validator(
             """---
 publish: false
 type: note
+tags: [AI]
 ---
 ## 结论
 正文。
@@ -115,6 +134,7 @@ tags: [AI]
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 # 重复标题
 正文。
@@ -132,6 +152,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 正文
 内容。
@@ -146,6 +167,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 运行机制
 ![[img/runtime.svg|760]]
@@ -163,6 +185,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 运行机制
 ![[img/missing.png|760]]
@@ -180,6 +203,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 运行机制
 ![本地图](img/runtime.png)
@@ -198,6 +222,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 图片语法
 ```markdown
@@ -216,6 +241,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 运行机制
 ![[img/broken.svg|760]]
@@ -234,6 +260,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 运行机制
 ![[img/not-svg.svg|760]]
@@ -252,6 +279,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 图片语法
 ```markdown
@@ -314,6 +342,7 @@ tags: [AI]
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 正文
 内容。
@@ -332,6 +361,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 图片语法
 行内示例 `![[img/missing.svg|760]]` 不是真实附件。
@@ -348,6 +378,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 正文
 内容。
@@ -366,6 +397,7 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI]
 ---
 ## 正文
 重复标题

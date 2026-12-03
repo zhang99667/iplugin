@@ -898,7 +898,7 @@ def check_review_workspace_pack(pack: object, index: int, css: str) -> list[str]
 
     versions = pack.get("versions")
     if not isinstance(versions, list) or not 2 <= len(versions) <= 3:
-        errors.append(f"{prefix} versions 必须包含 2 到 3 个版本")
+        errors.append(f"{prefix} versions 必须包含 2 到 4 个版本")
         return errors
 
     version_ids: list[str] = []

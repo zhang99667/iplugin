@@ -1,8 +1,8 @@
 ---
 name: icafe-delivery-archive
-version: 0.1.2
-tags: [icafe, delivery, archive, documentation, requirement, summary]
-description: iCafe 需求交付材料归档助手，仅当用户明确要求“归档 iCafe 卡片材料”“整理到需求交付文件夹”“把需求描述和技术详设放一起”时触发。不要因单纯查询卡片、推断卡片号、查看需求描述或创建/更新 iCafe 卡片触发。
+version: 0.2.0
+tags: [icafe, delivery, archive, documentation, requirement, summary, status]
+description: iCafe 需求交付材料归档助手。用户明确要求“归档 iCafe 卡片材料”“整理到需求交付文件夹”“把需求描述和技术详设放一起”时触发；需求交付任务的状态变了（“上车了”“代码合入了”“实验推全了”“实验下线了”“需求 hold 了”“这个不做了”“更新任务状态”），要给任务目录换状态前缀时也触发。不要因单纯查询卡片、推断卡片号、查看需求描述或创建/更新 iCafe 卡片触发。
 user_invocable: true
 ---
 
@@ -15,11 +15,14 @@ user_invocable: true
 默认产物：
 
 ```text
-~/Desktop/需求交付/<space>-<sequence> <需求名>/
+~/Desktop/需求交付/<季度>/【进行中】<space>-<sequence> <需求名>/
+├── README.md（任务入口：季度、状态、产物、卡片）
 ├── 需求描述 · <space>-<sequence>.html
 ├── 技术详设 · <space>-<sequence>.html
 └── 总结 · <space>-<sequence>.md（若目录里还没有总结）
 ```
+
+季度目录、任务目录和状态前缀的约定以 `~/Desktop/需求交付/architecture.md` 和 `~/Desktop/需求交付/workspace/rules/task-status.md` 为准，本 skill 只按它们执行
 
 ## 触发边界
 
@@ -32,6 +35,7 @@ user_invocable: true
 - “帮我归档这个需求交付材料”
 - “这个详设对应哪个 iCafe 卡片，整理到需求交付”
 - “方便以后整理需求/交付/复盘”
+- “FEEDADS-23545 上车了”“实验推全了”“这个需求 hold 了”“更新一下任务状态”：按下文「状态流转」给任务目录换前缀
 
 ### 不适用
 
@@ -100,16 +104,20 @@ card = client.get_card_by_id(
 
 ### 3. 创建交付目录
 
-默认目录根为：
+先查重：同一张卡只能有一个任务目录。在 `~/Desktop/需求交付/` 的各季度目录（`26Q4` 这类）和根目录下，找名字里含 `<space_id>-<sequence>` 的目录，不论有没有状态前缀。找到一个就沿用，不在当前季度另建；找到多个时问用户用哪个。根目录下的是旧版本 skill 建的，提醒用户它不在季度目录里
+
+没找到时新建，目录根为当前季度目录：
 
 ```text
-~/Desktop/需求交付
+~/Desktop/需求交付/<两位年份>Q<季度>/
 ```
 
-子目录命名：
+季度按今天的日期算自然季度，如 2026-11-10 是 `26Q4`；季度目录不存在就建。这项工作之后跨季度继续做，也不迁移目录
+
+子目录命名，新建时状态固定为进行中：
 
 ```text
-<space_id>-<sequence> <短需求名>
+【进行中】<space_id>-<sequence> <短需求名>
 ```
 
 短需求名从卡片标题生成：
@@ -120,6 +128,8 @@ card = client.get_card_by_id(
 - 移除 `/ : * ? " < > |` 等不适合文件名的字符
 
 如果目录已存在，不要删除；直接覆盖同名的两份归档文件即可。不要移动或删除用户原始详设文件，默认复制一份。
+
+新建目录时同时写 `README.md` 作为任务入口（模板见推荐脚本）：季度、状态、产物、卡片链接；沿用已有目录时不补 README
 
 ### 4. 写入需求描述
 
@@ -232,7 +242,7 @@ card = client.get_card_by_id(
 完成后用简短结果说明：
 
 ```markdown
-已归档到：`~/Desktop/需求交付/FEEDADS-23545 私信欢迎语二期（支持微信名片，表单交互优化）`
+已归档到：`~/Desktop/需求交付/26Q2/【进行中】FEEDADS-23545 私信欢迎语二期（支持微信名片，表单交互优化）`
 
 包含：
 - `需求描述 · FEEDADS-23545.html`
@@ -248,12 +258,30 @@ card = client.get_card_by_id(
 
 不要输出大段卡片正文、HTML 内容或总结全文。
 
+## 状态流转
+
+任务状态变了，就给任务目录换前缀。状态定义、什么时候改、改成已完成前要确认什么，以 `~/Desktop/需求交付/workspace/rules/task-status.md` 为准
+
+1. 定位任务目录：按卡片号或主题在各季度目录里找
+2. 定新状态：用户说了（上车、合入、推全、下线、hold、不做了），或你从 iCafe、CR 看到了，都直接改，不必先问
+3. 先看计划，再执行：
+
+```bash
+python3 ~/Desktop/需求交付/workspace/tools/rename_task.py "<季度>/<当前目录名>" <新状态>
+python3 ~/Desktop/需求交付/workspace/tools/rename_task.py "<季度>/<当前目录名>" <新状态> --apply
+```
+
+4. 不要手工改名：SQL workspace 的台账用绝对路径往任务目录写结果，工具会一起改这些路径
+5. 在任务 README 的状态行写日期和原因；没有 README 的旧任务跳过这一步
+6. 告诉用户改了哪个任务、从什么状态到什么状态、依据是什么
+
 ## 推荐脚本片段
 
 可直接用 Bash 运行 Python 完成查询和写文件。注意根据用户输入替换 `source_design`，并从文件内容自动提取卡片号。
 
 ```python
 import json, html, shutil, re
+from datetime import date
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path.home() / '.claude/skills/icafe-card-assistant'))
@@ -277,8 +305,28 @@ def safe_name(s):
     return s or '未命名需求'
 
 title = card.get('title') or f'{space_id}-{sequence}'
-out_dir = Path.home() / 'Desktop/需求交付' / f'{space_id}-{sequence} {safe_name(title)}'
-out_dir.mkdir(parents=True, exist_ok=True)
+card_id = f'{space_id}-{sequence}'
+root = Path.home() / 'Desktop/需求交付'
+# 同一张卡只能有一个任务目录：季度目录里的和旧版本建在根目录的都算，不论有没有状态前缀
+quarters = [q for q in root.iterdir() if q.is_dir() and re.fullmatch(r'\d{2}Q[1-4]', q.name)]
+candidates = [p for base in [root, *quarters] for p in base.iterdir()
+              if p.is_dir() and card_id.lower() in p.name.lower()]
+if len(candidates) > 1:
+    raise SystemExit(f'找到多个 {card_id} 的任务目录，请用户确认用哪个：{candidates}')
+if candidates:
+    out_dir = candidates[0]
+else:
+    today = date.today()
+    quarter = f'{today.year % 100:02d}Q{(today.month - 1) // 3 + 1}'
+    out_dir = root / quarter / f'【进行中】{card_id} {safe_name(title)}'
+    out_dir.mkdir(parents=True)
+    (out_dir / 'README.md').write_text(
+        f'# {card_id} {safe_name(title)}\n\n'
+        f'**季度**：{quarter}  \n'
+        f'**状态**：进行中（{today:%Y-%m-%d}，建目录）  \n'
+        f'**产物**：需求描述、技术详设\n\n'
+        f'## 卡片\n\n- [{card_id}](https://console.cloud.baidu-int.com/devops/icafe/issue/{card_id}/show)\n',
+        encoding='utf-8')
 
 url = f'https://console.cloud.baidu-int.com/devops/icafe/issue/{space_id}-{sequence}/show'
 detail = html.unescape(card.get('detail') or '')
@@ -312,6 +360,7 @@ print(out_dir)
 - 不要猜默认空间 ID 或用户 ID；识别不到卡片号时询问用户。
 - 不要把技术详设从原目录移动走，复制即可，避免破坏用户已有整理。
 - 不要删除或清空已有需求交付目录。
+- 不要直接在 `~/Desktop/需求交付` 根目录建任务目录，新任务一律进当前季度目录。
 - 不要生成 Markdown 需求描述，优先 HTML，因为 iCafe 正文通常含图片和富文本。
 - 总结文档可以是 Markdown；它是二次提炼内容，不替代原始需求描述。
 - 如果目标目录没有总结，要调用 `project-summary`，不要临场写一版风格不一致的总结。

@@ -2,6 +2,7 @@
 publish: false
 type: note
 topic: "{{topic}}"
+tags: [{{tags}}]
 ---
 ## 链路结论
 {{core_conclusion}}

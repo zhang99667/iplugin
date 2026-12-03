@@ -101,7 +101,7 @@ python3 "$SKILL_ROOT/scripts/validate_note.py" --strict /absolute/path/to/note.m
 
 交付前确认：
 
-- front matter 与 `post` / `note` 发布形态匹配，没有占位值。
+- front matter 与 `post` / `note` 发布形态匹配，没有占位值；`tags` 在 note 阶段就要写成非空行内数组。
 - 没有一级标题，正文从 `##` 开始。
 - 关键判断均有证据、例子或明确的不确定性标记。
 - 用户指定参考文章时，style profile 已完成且正文只借鉴结构规律，没有照搬措辞和判断。

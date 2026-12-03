@@ -4,7 +4,23 @@ Sheet 名称从 config 读取，不再硬编码。
 """
 
 from pivot_tool.config import PivotConfig
+
+# Excel「差 / 好」样式：深红字 + 浅红底，深绿字 + 浅绿底。0 不上色。
+POSITIVE_FONT = "FF9C0006"
+POSITIVE_FILL = "FFFFC7CE"
+NEGATIVE_FONT = "FF006100"
+NEGATIVE_FILL = "FFC6EFCE"
 from pivot_tool.xml_utils import XML_HEADER, NS_MAIN, NS_REL, NS_PKG, NS_OREL, rels_xml, xml_escape
+
+
+def build_pivot_sheet_xml(config: PivotConfig, ranges: list[str] | None = None, rules: str = "") -> str:
+    """生成透视工作表。rules 是已经拼好的透视表条件格式。"""
+    del ranges
+    return (
+        f'{XML_HEADER}\n'
+        f'<worksheet xmlns="{NS_MAIN}" xmlns:r="{NS_REL}">'
+        f'<sheetData/>{rules}</worksheet>'
+    )
 
 
 def build_static_xml(config: PivotConfig) -> dict[str, str]:
@@ -55,11 +71,7 @@ def build_static_xml(config: PivotConfig) -> dict[str, str]:
             ("rId1", f"{O}/pivotCacheDefinition", "../pivotCache/pivotCacheDefinition1.xml"),
         ]),
         # 空的 pivot 工作表
-        "xl/worksheets/sheet1.xml": (
-            f'{XML_HEADER}\n'
-            f'<worksheet xmlns="{NS_MAIN}" xmlns:r="{NS_REL}">'
-            f"<sheetData/></worksheet>"
-        ),
+        "xl/worksheets/sheet1.xml": build_pivot_sheet_xml(config),
         # Content Types
         "[Content_Types].xml": (
             f'{XML_HEADER}\n'
@@ -90,7 +102,16 @@ def build_static_xml(config: PivotConfig) -> dict[str, str]:
             f'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>\n'
             f'<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>\n'
             f'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>\n'
-            f'<dxfs count="0"/>\n'
+            f'<dxfs count="2">'
+            f'<dxf><font><color rgb="{POSITIVE_FONT}"/></font>'
+            f'<fill><patternFill patternType="solid">'
+            f'<fgColor rgb="{POSITIVE_FILL}"/><bgColor rgb="{POSITIVE_FILL}"/>'
+            f'</patternFill></fill></dxf>'
+            f'<dxf><font><color rgb="{NEGATIVE_FONT}"/></font>'
+            f'<fill><patternFill patternType="solid">'
+            f'<fgColor rgb="{NEGATIVE_FILL}"/><bgColor rgb="{NEGATIVE_FILL}"/>'
+            f'</patternFill></fill></dxf>'
+            f'</dxfs>\n'
             f'<tableStyles count="0" defaultTableStyle="TableStyleMedium2" '
             f'defaultPivotStyle="{xml_escape(config.pivot_style)}"/>\n'
             f"</styleSheet>"

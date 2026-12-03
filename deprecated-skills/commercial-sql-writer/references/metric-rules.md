@@ -25,9 +25,9 @@ SUM(
 
 注意：
 - `price` 在 `asp_view` 中常按分计，最终 `/100` 转元。
-- oCPC/CPM 分支先按千次价格 `/1000`。
+- 2026-10 起大盘收益用下面「直接按原始计费单位转元」：CPM-like `price/100000`，CPC `price/100`，**不要**再写 `clk * price / 100`。
+- `clk * price / 100` 只出现在停用的旧母版（167659 / 170501_02 / 170502_03_r1）里，新 SQL 不要抄。
 - 字段多数是 STRING，聚合和比较时显式 `CAST` 更稳。
-- `asp_view` 按 `eshow` 展开时，历史文档里也常见按原始计费单位直接换算：`bid_type = '2'` 或 `bid_type = '3' AND pricing_type = '1'` 的 CPM-like 记录用 `price / 100000` 转元，其他 CPC 记录用 `price / 100` 转元。若沿用现有大盘 SQL，使用 `clk * price / 100` 可以避免非点击 CPC 曝光被误计费。
 - CPC 计费记录可能按计费发生时间落盘，不一定等同检索发生小时；做小时级对账时要特别说明口径。
 
 直接按原始计费单位转元的写法：
@@ -67,9 +67,10 @@ END AS ecpm
 ## 转化数
 
 常见来源：
-- 点击转化：`fc_nad.nativeads_ocpx_charge_hour`
-- 视频/播放链路转化：`fc_nad.nativeads_video_play_conv`
-- 全量转化明细：`nativeads_ods_ocpc_all_convert` / `nativeads_feed_ocpc_all_convert`
+- 大盘非电商：`fc_nad.nativeads_feed_ocpc_all_convert`（浅/深转）
+- 大盘电商：`fc_nad.nativeads_ods_ocpc_all_convert`
+- 大盘短剧 IAP：`nativeads_feed_ocpc_all_convert`；IAA 激励：ALS normal 1501/1833 回 asp
+- 非大盘、用户明确要 OCPX 单表：`fc_nad.nativeads_ocpx_charge_hour` / `nativeads_video_play_conv`
 
 基础过滤：
 
@@ -105,13 +106,37 @@ END AS merge_convert_num
 
 ## 目标成本 `tcharge`
 
-常见目标成本：
+2026-10 起大盘 tcharge 按 trans_type 三分支，对齐爱迪生 / account。不要再用 `ocpx_charge_hour` ∪ `video_play_conv` 拼旧 t2。
+
+非电商非短剧（`feed_ocpc_all_convert` 浅/深转）：
+
+```sql
+SUM(IF(
+    is_hc_alter_bid = 1 AND closedloop_cpa_type NOT IN ('28', '29'),
+    deep_conv * slp_cpa_bid / 100.0,
+    shallow_conv * ocpc_bid / 100.0
+)) AS tcharge
+```
+
+电商（`80-88, 90`，`ods_ocpc_all_convert`）：
+
+```sql
+SUM(IF(
+    ds_roi_tag = 'NOT_ROI',
+    ocpc_bid * convert_num2 / 100.0,
+    convert_value / 100.0 / troi
+)) AS tcharge
+```
+
+短剧（`118, 148, 159`）：IAP 用 `pay_num / movie_troi`；IAA 用 1501/1833 激励消费 + 支付。完整公式见 `query-patterns.md` 母版。
+
+现行约定（相对如流 §2.1 原文）：去掉 `bid_type = 3`；非电商不再排除 `trans_type` 14/78。
+
+下面两段只给非大盘、用户明确要 OCPX 单表时用，**不是**现行大盘母版：
 
 ```sql
 SUM(CAST(ocpc_bid AS DOUBLE) * CAST(convert_num AS DOUBLE)) / 100 AS tcharge
 ```
-
-深转合并目标成本：
 
 ```sql
 SUM(
@@ -125,7 +150,7 @@ SUM(
 
 注意：
 - `nativeads_ocpx_charge_hour.price` 的单位和 `asp_view.price` 不同；不要复用消费公式。
-- 部分 `trans_type` 不应计目标成本，历史 SQL 中常对 `14, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 118` 做特殊处理。是否需要排除要按需求确认。
+- 旧 SQL 常把 `14, 80-90, 118` 的 tcharge 置 0 再另支计算；新口径电商/短剧走独立分支，非电商不再排除 14/78。
 
 ## 下载漏斗
 

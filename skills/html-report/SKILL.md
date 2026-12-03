@@ -25,14 +25,14 @@ SKILL.md 只保留触发、决策和执行路线。生成报告时按需要读�
 - `references/component-contracts.md`：组件分层、依赖、语义结构、无 JS 回退和维护门禁。报告使用表格、IDE 跳转、代码、Diff、图片灯箱、目录、Tabs、排序表格或 Workspace 时读取对应章节。
 - `assets/components/registry.json`：页面组件、依赖和资产的机器可读单一真源；由装配器和校验器共同使用，普通生成时不手工修改。
 - `assets/component-gallery/component-gallery.html`、`scripts/build_component_gallery.py`：覆盖全部注册组件和批注模式的标准 Gallery 及确定性构建入口。只在维护组件、人工验收或版本发布时使用，不参与普通报告生成。
-- `references/review-workspace.md`：代码评审需要多个文件的 2 到 3 份完整源码并排审阅，或用户要求复用“三方 Review Workspace / 审阅台”时读取；它定义适用边界、JSON 规格、构建流程和与真实 diff 的分工。
+- `references/review-workspace.md`：代码评审需要多个文件的 2 到 4 份完整源码并排审阅，或用户要求复用“两方 / 三方 / 四方 Review Workspace / 审阅台”时读取；它定义适用边界、JSON 规格、构建流程和与真实 diff 的分工。
 - `assets/review-workspace/workspace.css`：Review Workspace 的布局、源码窗格、响应式和打印资产；由统一装配器按注册表内联。
 - `assets/review-workspace/workspace.js`：Review Workspace 离线交互 runtime；通常由 `build_review_workspace.py` 自动内联，不要手写或业务化复制。
 - `references/annotation-mode.md`：当用户要求离线批注模式（兼容旧称“评论模式”“审核模式”）、粘贴批注包、按内嵌批注更新报告、写回 Agent 处理回执或导出发布版时读取。
 - `assets/annotation-mode/`：批注模式的 CSS、HTML 容器和 JS 资产。普通生成报告时不要读取；维护批注 UI、轮次状态或发布版剥离逻辑时再修改这些文件，最终仍由 `inject_annotation_mode.py` 内联成单文件 HTML。
 - `../svg-tech-diagram/SKILL.md`：当报告需要复杂技术架构图、流程图、状态图或模块关系图时读取；由它负责 SVG 图的信息结构、绘制、PNG 渲染自审和可内联交付。
 - `scripts/highlight_code.py`：代码片段 HTML 转义和基础高亮脚本。报告包含代码、SQL、XML、JSON、配置片段、Objective-C / Swift / C-family / ArkTS（ETS）等语言片段、shell 命令或 diff 时必须用它生成可嵌入的 `.code-wrap` 片段；默认使用零依赖 `builtin` 引擎，复杂代码可用 `--engine auto` 尝试本机 Pygments 静态预渲染，不能静默安装依赖；展示 unified diff 修改点时使用 `--diff-view`，多文件 patch 会自动输出每文件一个 `.diff-card`。
-- `scripts/build_review_workspace.py`：按 JSON 规格读取 2 到 3 份源码快照，生成安全静态高亮并输出可内联 Workspace 片段；不要手工拼含源码的 JSON `<script>`。
+- `scripts/build_review_workspace.py`：按 JSON 规格读取 2 到 4 份源码快照，生成安全静态高亮并输出可内联 Workspace 片段；不要手工拼含源码的 JSON `<script>`。
 - `scripts/assemble_report.py`：统一组件装配器。语义 HTML 和脚本生成片段准备完成后，用它自动检测组件、递归解析依赖并幂等内联 CSS/JS；不要手贴组件资产。
 - `scripts/inject_annotation_mode.py`：注入稳定的离线批注 UI；Agent 处理完成后通过 `--processed` 或 `--processed-round` 写入 `AgentReviewReceipt`。不要手写批注 JS 或处理回执节点。
 - `scripts/check_html_report.py`：生成后校验脚本。除通用组件外，还检查批注主入口、轮次状态、剪贴板/HTML 交接、待处理包、Agent 回执、发布版剥离、定位迁移和快捷提交契约。
@@ -67,7 +67,7 @@ SKILL.md 只保留触发、决策和执行路线。生成报告时按需要读�
 3. 如果报告属于技术方案、技术调研、问题排查/修复方案、代码评审、验收报告、选型对比或项目总结，读取 `references/artifact-patterns.md`，用对应清单检查必要内容是否齐全；不要逐项复制为章节，可以改名、排序、合并或省略不适用项。
 4. 读取 `references/visual-rules.md`，选择必要的视觉结构和交互。保持克制，不为装饰添加复杂交互。
 5. 报告需要复杂技术架构图、流程图、状态图或模块关系图时，读取 `../svg-tech-diagram/SKILL.md` 及其相关 references，生成可内联 SVG；该图必须先渲染 PNG 并完成自审，再嵌入 HTML。
-6. 代码评审需要多文件、2 到 3 版本完整源码审阅，或用户明确要求 Workspace / 审阅台时，读取 `references/review-workspace.md`，准备源码快照和 JSON 规格，再用 `scripts/build_review_workspace.py` 生成组件；Workspace 放在 Findings / 改动概览之后，不能替代真实 unified diff。
+6. 代码评审需要多文件、2 到 4 版本完整源码审阅，或用户明确要求 Workspace / 审阅台时，读取 `references/review-workspace.md`，准备源码快照和 JSON 规格，再用 `scripts/build_review_workspace.py` 生成组件；Workspace 放在 Findings / 改动概览之后，不能替代真实 unified diff。基线升级的四方源码对照用桌面 `source-review-workspace` 收集仓库和 ref，本组件只负责页面。
 7. 报告包含代码、SQL、XML、JSON、配置片段、shell 命令或 diff 时，先用 `scripts/highlight_code.py` 生成高亮 HTML 片段，再嵌入报告；不要手写裸 `<pre><code>`。多文件 unified diff 直接把完整 patch 交给 `--diff-view`，由脚本自动拆成每文件一张卡片，不要把脚本输出重新合并。
 8. 写 HTML 时读取 `references/css-template.md` 和实际使用组件在 `references/component-contracts.md` 中的章节。先完成语义正文，再执行 `python3 skills/html-report/scripts/assemble_report.py <source-html> -o <final-html>`；普通表格、IDE 跳转、图片灯箱、目录、Tabs 和排序结构必须遵守组件契约。
 9. 如果用户要求离线批注模式（兼容旧称“评论模式”“审核模式”）或希望把 HTML 中的意见交给 Agent，先装配并运行基础校验，再读取 `references/annotation-mode.md`，执行 `python3 skills/html-report/scripts/inject_annotation_mode.py <html-file>` 注入批注模式。页面默认复制一轮批注给 Agent，保存批注版 HTML 只是备用。
@@ -90,7 +90,7 @@ SKILL.md 只保留触发、决策和执行路线。生成报告时按需要读�
 - 判断为正式技术/业务文档或分析报告时，必须加文档抬头；普通对话转 HTML 不强制加。
 - 报告内容必须来自用户内容或可靠上下文，不编造仓库、负责人、日期、卡片号、上线计划或收益数据。
 - 代码高亮、长文档目录、响应式和打印细节按 `references/visual-rules.md`、`references/css-template.md` 和 `references/component-contracts.md` 执行；最终必须通过 `scripts/check_html_report.py`。
-- 多版本 Review Workspace 只在完整源码关系确实影响判断时加入，限制为 2 到 3 个版本；数据必须由 `build_review_workspace.py` 做行号校验、静态高亮和 raw-text 安全转义。
+- 多版本 Review Workspace 只在完整源码关系确实影响判断时加入，限制为 2 到 4 个版本；数据必须由 `build_review_workspace.py` 做行号校验、静态高亮和 raw-text 安全转义。
 - 普通表格必须放进带统一圆角裁切的 `.table-wrap`，表头和单元格显示完整 1px 网格线；只画横向底线不算合格。Diff viewer 自带 `.diff-table` 专用样式，不继承普通表格网格线。
 - 源码定位链接默认只显示 `文件名:起始行-结束行`；同名文件最多增加一级父目录。`href` 和 `title` 保留完整路径及起始行，禁止把完整仓库路径直接铺在正文中。
 - 生成源码定位链接前先确定技术方案平台：Android 技术方案内的所有文件统一使用 IDEA，iOS 技术方案内的所有文件统一使用 Xcode，不再根据单个文件的语言或扩展名切换。混合端方案按文件所属端显式选择；没有平台上下文时兼容回退 IDEA。IDEA 使用 `idea://open?file=...&line=...`，Xcode 使用当前插件约定的 `xcode://open?file=...&line=...`。

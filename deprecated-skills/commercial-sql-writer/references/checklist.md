@@ -38,7 +38,7 @@
 ## 指标
 
 - `charge` 是否按 `bid_type` / `pricing_type` 分支，并最终转元。
-- 当前 SQL 是大盘聚合还是计费记录明细：大盘常用 `clk * price / 100`，计费记录明细可用 `price / 100` 或 CPM-like `price / 100000`。
+- 大盘收益是否用 `price/100000` 或 `price/100`，没有误抄停用的 `clk * price / 100`。
 - 小时级 SQL 是否考虑 CPC 按计费时间落盘，而非 ASP 检索时间落盘。
 - `click` 是否用 `clk AS click` 或聚合 `SUM(clk)`。
 - `ctr`、`ecpm`、转化率是否处理分母为 0。
@@ -46,7 +46,8 @@
 - 转化是否过滤 `convert_num IS NOT NULL` 和 `convert_num != '0'`。
 - 深转和浅转合并逻辑是否符合需求。
 - `convert_type_list` 分隔符是否按表区分：OCPX 常见 `\002`，视频转化常见 `#`。
-- `tcharge` 是否用 bid * conv / 100，而不是套 asp 消费公式。
+- 大盘 `tcharge` 是否走三分支（非电商 all_convert / 电商 ROI / 短剧 IAP+IAA），没有误用 `charge_hour ∪ video_play_conv`。
+- 非大盘、用户明确要 OCPX 单表时，`tcharge` 才用 bid * conv / 100，不要套 asp 消费公式。
 
 ## 实验分组
 
@@ -57,8 +58,8 @@
 
 ## SQL 形态
 
-- 是否优先保留商业大盘展点消转母版，而不是完全重写。
-- 如果是覆盖部分/命中部分，是否把命中集合内联到 `t1` 或用 `hit_pv` join `t1`，并继续复用原 `t2` 转化目标成本。
+- 是否优先用 2026-10 三分支母版，而不是抄停用的旧 t2。
+- 如果是覆盖部分/命中部分，是否把命中集合内联到展点消，并继续复用新三分支的 tcharge/conv。
 - 复杂 SQL 是否用 CTE 拆解。
 - 聚合字段是否都在 `GROUP BY` 或聚合函数中。
 - 字段是 STRING 时，数值计算是否显式 `CAST`。

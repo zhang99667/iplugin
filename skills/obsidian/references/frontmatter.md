@@ -22,7 +22,7 @@ tags: [AI, Agent, Engineering]
 - `title` 使用正式标题，通常与文件名一致。
 - `date` 使用真实的 `YYYY-MM-DD` 日期，不写相对日期。
 - `summary` 写清文章价值，不保留 `...`、`TODO`、`TBD` 或模板占位符。
-- `tags` 使用非空行内数组。
+- `tags` 使用非空行内数组。所有 `post` 和 `note` 都要写；不要等 note 改成 post 再补。
 
 ## 普通笔记
 
@@ -33,6 +33,7 @@ tags: [AI, Agent, Engineering]
 publish: true
 type: note
 topic: AI
+tags: [AI, Agent]
 ---
 ```
 
@@ -43,16 +44,17 @@ topic: AI
 publish: false
 type: note
 topic: AI
+tags: [AI, Kotlin]
 ---
 ```
 
-`topic` 使用稳定主题，例如 `AI`、`Android`、`Network`，不要使用一次性任务名。
+`topic` 使用稳定主题，例如 `AI`、`Android`、`Network`，不要使用一次性任务名。`tags` 至少包含该主题，需要时再加 1 到 3 个内容标签。
 
 ## 修改旧文
 
 - 保留不了解用途的已有字段、aliases、cssclasses 和站点扩展字段。
 - 不因为切换模板而重排全部 front matter。
-- 旧文没有 front matter 且无法判断发布形态时，补 `publish: false`、`type: note` 和合适的 `topic`。
+- 旧文没有 front matter 且无法判断发布形态时，补 `publish: false`、`type: note`、合适的 `topic` 和非空 `tags`。
 - 只有用户明确要改变发布状态时，才修改现有 `publish`。
 
 ## 模板使用

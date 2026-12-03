@@ -82,6 +82,7 @@ SEO、营销 CTA 和关键词密度不是默认目标。只有用户明确要求
 publish: false
 type: note
 topic: <稳定主题>
+tags: [<稳定主题>]
 ---
 ```
 

@@ -25,6 +25,7 @@ SUPPORTED_LANGS = {
     "diff",
     "ets",
     "go",
+    "gradle",
     "ini",
     "java",
     "js",
@@ -74,7 +75,9 @@ LANG_ALIASES = {
     "mkd": "markdown",
     "mdown": "markdown",
     "py": "python",
+    "gradle.kts": "kotlin",
     "html": "xml",
+    "xml": "xml",
     "xhtml": "xml",
     "svg": "xml",
     "mysql": "sql",
@@ -101,6 +104,7 @@ LANGUAGE_LABELS = {
     "diff": "Diff",
     "ets": "ETS",
     "go": "Go",
+    "gradle": "Gradle",
     "ini": "INI",
     "java": "Java",
     "js": "JavaScript",
@@ -122,6 +126,26 @@ LANGUAGE_LABELS = {
 }
 
 KEYWORDS = {
+    "gradle": {
+        "android",
+        "api",
+        "apply",
+        "compileOnly",
+        "def",
+        "dependencies",
+        "ext",
+        "false",
+        "implementation",
+        "kapt",
+        "plugins",
+        "repositories",
+        "runtimeOnly",
+        "sourceSets",
+        "task",
+        "tasks",
+        "testImplementation",
+        "true",
+    },
     "kotlin": {
         "as",
         "break",
@@ -1028,6 +1052,9 @@ def token_pattern(lang: str) -> re.Pattern[str]:
     elif lang in {"bash", "ruby"}:
         comment = r"#[^\n]*"
         string = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`'
+    elif lang == "gradle":
+        comment = r"//[^\n]*|/\*[\s\S]*?\*/"
+        string = r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
     elif lang == "php":
         # PHP 同时支持 //、# 和 /* */ 注释；单独分支能避免把 shell 风格注释误扩散到其他 C-like 语言。
         comment = r"//[^\n]*|#[^\n]*|/\*[\s\S]*?\*/"
@@ -1444,6 +1471,7 @@ def pygments_lexer_name(lang: str) -> str:
         "markdown": "markdown",
         "objc": "objective-c",
         "ts": "typescript",
+        "gradle": "groovy",
         "xml": "html",
         "yaml": "yaml",
         "bash": "bash",

@@ -111,6 +111,7 @@
 | `base_field` | string\|null | `null` | percentDiff 时的基准字段名 |
 | `base_item` | int | `0` | 基准项索引（0 表示第一个枚举值） |
 | `num_fmt_id` | int | `0` | 数字格式 ID。`0`=常规，`10`=百分比 |
+| `color_scale` | string\|null | `null` | 保留字段，预设必须留空。生成器不根据它写颜色；手写透视表条件格式会让 Excel 判定文件损坏。需要上色时按 SKILL.md 的「正负色（按需）」用 Excel 改单元格 |
 
 ## 完整示例：commercial_ab_test 预设
 

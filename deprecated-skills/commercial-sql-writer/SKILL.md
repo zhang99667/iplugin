@@ -4,6 +4,9 @@ version: 0.1.1
 description: 商业广告 SQL 写作助手。当用户要求编写、改写或检查商业/NAD 广告分析 SQL，或提到展点消转、大盘、cmatch、实验分组、消费、转化、目标成本、下载漏斗、调起、半屏、优惠券、私信、预渲染、落地页性能、落地页抵达率、问题下钻等数据需求时触发。优先基于商业大盘展点消转母版做最小改写，再做需求拆解、表/字段选择、指标口径确认和 SQL 自查。只替换实验号或日期时使用 sql-exp-replace，不使用本技能。
 tags: [sql, commercial, ads, nad, hive, spark, analytics]
 user_invocable: true
+deprecated: true
+deprecated_in: "0.24.5"
+deprecated_reason: "迁移到 SQL Workspace 的 skills/commercial-sql-writer，本目录仅保留历史快照"
 ---
 
 # Commercial SQL Writer
@@ -42,15 +45,15 @@ user_invocable: true
 ## 工作流程
 
 1. 拆需求：提取日期、流量范围、端、`cmatch` / `event_type`、实验分组、维度、指标、下钻粒度。
-2. 优先选择大盘展点消转母版：如果用户需求能落到曝光、点击、消费、转化、目标成本，先保留 `t1(asp 展点消) LEFT JOIN t2(转化/目标成本)` 的母版结构。
+2. 优先选择大盘展点消转母版：如果用户需求能落到曝光、点击、消费、转化、目标成本，用 2026-10 爱迪生三分支（非电商 all_convert / 电商 ROI / 短剧 IAP+IAA），不要再用 `charge_hour ∪ video_play_conv` 的旧 t2。
 3. 做 schema linking：只加载本次相关表和字段，不把全部 schema 或全部示例 SQL 塞进上下文。
 4. 选主表：
    - 展点消优先 `fc_nad.nativeads_feed_asp_view`。
    - 客户端行为事件优先 `fc_nad.nativeads_ods_als_common` 或 `fc_nad.nativeads_ods_als_normal`。
-   - 转化和目标成本按场景选择 OCPX、视频转化或 all_convert 相关表。
-5. 确认 join key：`asp_view.searchid_decimal` 对其他表的 `search_id`；注意 `ideaid` / `idea_id` 字段名差异。
-6. 套指标口径：消费单位、深转逻辑、目标成本、转化数、CTR、ECPM 都按商业规则计算。
-7. 写 SQL：优先在母版 SQL 上局部替换日期、实验号、`event_type`、`cmatch`、维度和覆盖/命中过滤；确实需要重构时再使用 CTE。
+   - 大盘 tcharge 用 all_convert 三分支（见 query-patterns）；不要选 `ocpx_charge_hour` / `video_play_conv` 当大盘母版。非大盘场景才按用户口径选 OCPX 或视频转化。
+5. 确认 join key：`asp_view.searchid_decimal` 对其他表的 `search_id`；注意 `ideaid` / `idea_id` 字段名差异。转化支路尽量同时 join `event_day`。
+6. 套指标口径：消费用新大盘 `price/100000` 或 `price/100`（CPC 不再乘 `clk`）；tcharge / conv 按三分支，不要套旧 `charge_hour` 公式。
+7. 写 SQL：优先在新三分支母版上局部替换日期、实验号、`event_type`、`cmatch`、维度和覆盖/命中过滤；覆盖部分只加命中集合，不另写孤立转化逻辑。
 8. 自查并修正：重点检查分区、实验字段、join key、单位换算、除零、字段类型和扫描范围。
 
 ## 输出要求

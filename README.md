@@ -1,6 +1,6 @@
 # iPlugin
 
-toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、Android mock 自测验收、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、商业 SQL 写作、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
+toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、Android mock 自测验收、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
 
 ## 仓库顶层目录结构
 
@@ -45,12 +45,11 @@ iplugin/
 | `html2md` | 用标准库脚本把本地 HTML、`file://` 页面或粘贴的 HTML 内容转换成 Markdown | "HTML 转 MD"、"file:///... 输出成 md"、"把这个 HTML 报告转 Markdown" |
 | `generate-image` | 生成图片并按需求保存到本地；普通出图可用平台内置能力，明确指定 `gptimage` / `gptimg2` / `banana2` 等接口链路时必须走通用 API 客户端，默认并发生成 3 张候选图并视觉筛选只保留最佳图，路由词不会进入最终图片 prompt，API key 首次提供后保存到本地私有缓存复用 | "生成图片"、"banana2 出图"、"用 gptimg2 保存这张图" |
 | `sql-exp-replace` | 用确定性脚本批量替换 SQL 中的实验号和日期范围 | "把实验号改成 162160，日期改成 0508 到 0513" |
-| `commercial-sql-writer` | 编写、改写和检查商业/NAD 广告分析 SQL，按场景选择表、字段、指标口径和模板，覆盖落地页性能/抵达率口径 | "帮我写一个展点消大盘 SQL"、"检查这个商业 SQL 的 join 和转化口径" |
 | `datapilot-sql-runner` | 在 DataPilot 上提交单条或多条 SQL，默认使用 MCP 完成提交、查状态、等待下载和结果下载；结果字段匹配时联动商业 AB 透视表 skill 直接产出 xlsx，Chrome 只作为页面专属设置或 MCP 不可用时的兜底 | "DataPilot 跑一下这个 SQL 并下载结果"、"跑完这些 SQL 直接生成透视表" |
 | `nad-acx-pivot-table` | 生成商业 AB 实验数据分析透视表 xlsx，支持 CSV/TXT/XLSX 合并、字段别名映射、原生 Excel 透视表和相对差指标 | "生成商业 AB 实验透视表"、"合并最近 3 个 csv/txt 生成透视表" |
 | `project-summary` | 整理项目、需求、Bug 修复或阶段性工作的总结与复盘 | "总结一下这个需求"、"把这次做的事整理成项目总结" |
 | `obsidian` | 按工作模式与文档类型组织证据和写作合同；指定参考文时强制提取风格画像，完整指南检查概念依赖，并执行结构、文风两轮全篇审查和反馈回归 | "写到 Obsidian"、"参考这篇文章写完整技术指南"、"修改这篇旧笔记并检查全文" |
-| `icafe-delivery-archive` | 查询 iCafe 需求并归档需求描述、技术详设和总结材料 | "把这个详设归档到需求交付"、"根据文档推断是哪个卡片" |
+| `icafe-delivery-archive` | 查询 iCafe 需求并归档需求描述、技术详设和总结材料，按季度目录建任务，状态变化时给任务目录换状态前缀 | "把这个详设归档到需求交付"、"根据文档推断是哪个卡片"、"这个需求上车了" |
 | `lite-diff-marker` | 给 Android 矩阵差异化改动补齐 @LiteAdd/@LiteModified/@LiteDelete/@BaseSplit 标记 | "给这次改动添加差异化标记" |
 | `material-exp-gate` | 读 git diff 判断新逻辑是否被新物料/字段控制；物料拦不住才加实验开关，不 review 代码 | "检查这些提交的实验开关""物料优先实验兜底""不发新料能不能走线上" |
 | `karpathy-guidelines` | 写代码、重构和 review 时应用简洁、克制、可验证的工程准则 | "按 Karpathy 准则帮我改这段代码" |
@@ -65,6 +64,7 @@ iplugin/
 | 名称 | 退役版本 | 原因 |
 |------|---------|------|
 | `session-rename` | `0.22.11` | Codex 与 Claude telemetry 均无实际任务命中，且只适用于 Claude Code |
+| `commercial-sql-writer` | `0.24.5` | 迁移到 SQL Workspace 的 `skills/commercial-sql-writer`，由 SQL 仓库维护业务口径 |
 
 ## Commands
 

@@ -1,4 +1,4 @@
-/* 多版本 Review Workspace：仅在代码评审需要 2-3 份完整源码并排审阅时内联。 */
+/* 多版本 Review Workspace：2 到 4 份完整源码并排审阅。 */
 .review-workspace {
   --rw-editor-bg: #10231f;
   --rw-editor-panel: #143029;
@@ -14,8 +14,8 @@
   min-width: 0;
 }
 main.rw-layout-wide {
-  width: min(100%, 1500px);
-  max-width: 1500px;
+  width: 100% !important;
+  max-width: none !important;
 }
 .layout-with-toc.rw-layout-wide { max-width: 1680px; }
 .review-workspace .rw-toolbar {
@@ -77,10 +77,11 @@ main.rw-layout-wide {
 .review-workspace .rw-body {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  min-height: 680px;
+  align-items: start;
 }
 .review-workspace .rw-file-nav {
-  max-height: 82vh;
+  height: 66vh;
+  min-height: 500px;
   overflow: auto;
   padding: 8px;
   background: #f8fafc;
@@ -119,7 +120,20 @@ main.rw-layout-wide {
   display: block;
   font-size: 13px;
   font-weight: 800;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.review-workspace .rw-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.review-workspace .rw-zoom-label {
+  min-width: 42px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
 }
 .review-workspace .rw-file-sub {
   display: flex;
@@ -362,6 +376,8 @@ main.rw-layout-wide {
 @media (max-width: 900px) {
   .review-workspace .rw-body { display: block; }
   .review-workspace .rw-file-nav {
+    height: auto;
+    min-height: 0;
     max-height: 260px;
     border-right: 0;
     border-bottom: 1px solid var(--border);

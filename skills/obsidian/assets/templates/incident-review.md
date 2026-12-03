@@ -2,6 +2,7 @@
 publish: false
 type: note
 topic: "{{topic}}"
+tags: [{{tags}}]
 ---
 ## 现象和影响
 {{symptoms_and_impact}}

@@ -2,6 +2,7 @@
 publish: false
 type: note
 topic: Orbit Plugin
+tags: [Orbit, Plugin]
 ---
 ## 先用一句话认识 Orbit Plugin
 Orbit Plugin 最重要的不是目录，而是把能力作为一个包加载。总之，它解决的是统一管理问题。

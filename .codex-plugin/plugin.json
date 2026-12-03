@@ -1,7 +1,7 @@
 {
   "name": "iplugin",
-  "version": "0.24.4",
-  "description": "toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、Android mock 自测验收、组件化 HTML 报告生成、多文件多版本 Review Workspace、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、商业 SQL 写作、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出与 Markdown 归档",
+  "version": "0.24.6",
+  "description": "toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、Android mock 自测验收、组件化 HTML 报告生成、多文件多版本 Review Workspace、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出与 Markdown 归档",
   "author": {
     "name": "markz"
   },
@@ -73,16 +73,7 @@
     "result",
     "download",
     "chrome",
-    "commercial-sql-writer",
-    "commercial",
-    "writer",
-    "ads",
     "nad",
-    "hive",
-    "spark",
-    "analytics",
-    "landing-page",
-    "arrival-rate",
     "nad-acx-pivot-table",
     "acx",
     "pivot",
@@ -190,7 +181,7 @@
   "interface": {
     "displayName": "iPlugin",
     "shortDescription": "个人开发工作流工具箱",
-    "longDescription": "面向个人研发工作流的通用插件，提供代码链路阅读、爱迪生考试题库答题、复杂任务委派、结构化询问命令、Android mock 自测验收、组件化 HTML 报告生成、多文件多版本 Review Workspace、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、商业广告 SQL 写作、DataPilot SQL 跑数、结果下载与任务 ID 回收、商业 AB 实验数据透视表生成、项目总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 风格编码约束、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开，以及仅面向 Codex CLI 本地格式的会话 Markdown 导出等可复用能力。",
+    "longDescription": "面向个人研发工作流的通用插件，提供代码链路阅读、爱迪生考试题库答题、复杂任务委派、结构化询问命令、Android mock 自测验收、组件化 HTML 报告生成、多文件多版本 Review Workspace、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、DataPilot SQL 跑数、结果下载与任务 ID 回收、商业 AB 实验数据透视表生成、项目总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 风格编码约束、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开，以及仅面向 Codex CLI 本地格式的会话 Markdown 导出等可复用能力。",
     "developerName": "markz",
     "category": "Productivity",
     "capabilities": [
@@ -212,7 +203,6 @@
       "/best-of-web 结合互联网上最优秀的内容，帮我梳理这个主题",
       "根据这个 prompt 生成图片并保存",
       "替换 SQL 里的实验号和日期",
-      "帮我写一个商业广告展点消 SQL",
       "在 DataPilot 上跑这个 SQL，等下载结果并生成透视表",
       "合并最近 3 个 csv/txt 生成商业 AB 实验透视表",
       "参考这篇文章写一篇 Obsidian 完整技术指南并检查全文",

@@ -302,7 +302,7 @@ def validate_file(path: Path) -> ValidationResult:
         result.errors.append("type 必须是 post 或 note")
 
     if note_type == "post":
-        for key in ("title", "date", "summary", "tags"):
+        for key in ("title", "date", "summary"):
             value = fields.get(key, "")
             if is_placeholder(value):
                 result.errors.append(f"type: post 要求非占位的 {key}")
@@ -315,12 +315,12 @@ def validate_file(path: Path) -> ValidationResult:
                     date.fromisoformat(raw_date)
                 except ValueError:
                     result.errors.append("date 不是有效日历日期")
-        raw_tags = fields.get("tags", "")
-        if raw_tags and not PLACEHOLDER_RE.search(raw_tags) and not valid_tags(raw_tags):
-            result.errors.append("tags 必须是非空行内数组，例如 [AI, Agent]")
-
     if note_type == "note" and is_placeholder(fields.get("topic", "")):
         result.errors.append("type: note 要求非占位的 topic")
+
+    raw_tags = fields.get("tags", "")
+    if is_placeholder(raw_tags) or not valid_tags(raw_tags):
+        result.errors.append("tags 必须是非空行内数组，例如 [AI, Agent]")
 
     if not any(line.strip() for line in body):
         result.errors.append("正文不能为空")

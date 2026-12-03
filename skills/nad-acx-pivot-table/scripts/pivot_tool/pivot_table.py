@@ -281,6 +281,49 @@ def build_pivot_table_xml(config: PivotConfig, fm: FieldMaps) -> str:
     )
 
 
+def color_scale_rules(config: PivotConfig, fm: FieldMaps) -> str:
+    """生成透视表数据区的正负底色。大于 0 浅红，小于 0 浅绿。"""
+    ranges = color_scale_ranges(config, fm)
+    if not ranges:
+        return ""
+    rules = []
+    for priority, operator, dxf_id in ((1, "greaterThan", 0), (2, "lessThan", 1)):
+        rules.append(
+            f'<conditionalFormatting sqref="{" ".join(ranges)}" pivot="1">'
+            f'<cfRule type="cellIs" dxfId="{dxf_id}" priority="{priority}" operator="{operator}">'
+            "<formula>0</formula></cfRule></conditionalFormatting>"
+        )
+    return "".join(rules)
+
+
+def color_scale_ranges(config: PivotConfig, fm: FieldMaps) -> list[str]:
+    """返回需要按正负值上色的数据列范围。"""
+    layout = config.pivot_layout
+    columns = [
+        index + 1
+        for index, field in enumerate(layout.data_fields)
+        if field.color_scale == "red_positive_green_negative"
+    ]
+    if not columns:
+        return []
+    row_indices = [
+        config.field_index(name)
+        for name in layout.row_fields
+        if name in set(config.all_field_names())
+    ]
+    if row_indices and row_indices[0] in fm.enumerated_items:
+        data_rows = len(fm.enumerated_items[row_indices[0]]) + 1
+    else:
+        data_rows = 3
+    page_count = len(layout.filter_fields)
+    first_row = (page_count + 2 if page_count else 1) + (1 if page_count else 2)
+    last_row = first_row + data_rows - 1
+    return [
+        f"{col_letter_for_count(column + 1)}{first_row}:{col_letter_for_count(column + 1)}{last_row}"
+        for column in columns
+    ]
+
+
 def col_letter_for_count(n: int) -> str:
     """将列数转换为 Excel 列字母（1→A, 14→N）。"""
     from pivot_tool.xml_utils import col_letter

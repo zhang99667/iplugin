@@ -138,8 +138,8 @@ def first_focus_line(file_versions: dict[str, Any], version_ids: list[str]) -> i
 
 def read_versions(spec: dict[str, Any]) -> list[dict[str, str]]:
     versions = spec.get("versions")
-    if not isinstance(versions, list) or not 2 <= len(versions) <= 3:
-        raise SpecError("versions 必须包含 2 到 3 个版本")
+    if not isinstance(versions, list) or not 2 <= len(versions) <= 4:
+        raise SpecError("versions 必须包含 2 到 4 个版本")
 
     result: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -166,6 +166,25 @@ def build_source(
     spec_dir: Path,
     default_ref: str,
 ) -> dict[str, Any]:
+    source_path_text = optional_text(raw.get("source_path"))
+    if raw.get("missing") is True:
+        if source_path_text:
+            raise SpecError(f"{label} 标记 missing 时不能再提供 source_path")
+        source_lines = [optional_text(raw.get("missing_text"), "这一栏没有这个文件")]
+        language = "text"
+        marks_raw = require_object(raw.get("marks", {}), f"{label}.marks")
+        marks = {
+            name: normalize_mark_lines(marks_raw.get(name), f"{label}.marks.{name}", len(source_lines))
+            for name in MARK_NAMES
+        }
+        if "context" not in marks_raw:
+            marks["context"] = [1]
+        return {
+            "ref": optional_text(raw.get("ref"), default_ref),
+            "language": language,
+            "lines": [highlight(line, language) for line in source_lines],
+            "marks": marks,
+        }
     source_path_text = require_text(raw.get("source_path"), f"{label}.source_path")
     source_path = Path(source_path_text).expanduser()
     if not source_path.is_absolute():
@@ -205,7 +224,7 @@ def build_status(raw: Any, label: str) -> dict[str, str]:
         raise SpecError(f"{label}.tone 必须是 {', '.join(sorted(STATUS_TONES))} 之一")
     return {
         "id": status_id,
-        "label": optional_text(status.get("label"), status_id),
+        "label": optional_text(status.get("label"), "未分类" if status_id == "unclassified" else status_id),
         "tone": tone,
     }
 
@@ -496,7 +515,7 @@ def render_standalone(config: dict[str, Any]) -> str:
 <main class="rw-layout-wide">
   <header class="doc-header">
     <h1>{title}</h1>
-    <p class="doc-subtitle">Review Workspace 组件预览：多文件、2-3 版本完整源码审阅。</p>
+    <p class="doc-subtitle">Review Workspace 组件预览：多文件、2 到 4 个版本完整源码审阅。</p>
     <div class="doc-meta"><span class="doc-chip">html-report component preview</span></div>
   </header>
   {fragment}
