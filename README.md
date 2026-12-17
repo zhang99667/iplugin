@@ -56,6 +56,7 @@ iplugin/
 | `mgit` | 百度 MGIT 多仓状态、分支、仓库范围和中间态诊断；执行前预检 Ruby/gem/colored2 等启动依赖；支持结合 EasyBox/xbuild `overlay` / `local` 配置判断开发分支上车和 master 合入时的源码模式范围；多仓写操作需确认 | "整体看一下这套工程状态"、"根据这些改动更新 EasyBox overlay/local" |
 | `xbuild-open-source` | 反查 EasyBox/xbuild 模块映射；显式要求开源码或其他代码任务发现源码缺失时，自动最小补个人 local 配置、精确同步唯一目标仓并继续原任务 | "帮我打开这个 xbuild 仓库源码模式"、"带我读这段代码，缺源码就自动开" |
 | `codex-session-export` | 将 Codex CLI 本地持久化会话或 `codex exec --json` 事件流导出为 Markdown；当前不解析其他 Agent 的会话格式 | "导出当前 Codex 会话"、"把这个 codex exec 任务保存成 Markdown" |
+| `render-tool-material-finder` | 在 Render Tool 中查原生物料或实时物料：`/nativeadsMetimaterial` 支持按产品线、`src`、`PlaceId`、`mts`、特征和关键字查已收录元数据，复用已登录浏览器会话走只读 API，内置样式/字段映射速查表，并可交付可直达物料详情/实况预览的完整页面链接；`/trace` 用于实时抽样或最近 48 小时 cuid 查询 | "用 Render Tool 找物料"、"按 ideaId 查物料"、"查 placeId 对应的 mtid"、"原生物料查询"、"16518 是什么样式" |
 
 ## Deprecated Skills
 

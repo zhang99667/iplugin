@@ -1,3 +1,29 @@
+## [0.25.3] - 2026-12-17
+### Added
+- render-tool-material-finder: 新增完整的编码与字段速查参考，集中维护样式 `mts` 名称、样式分组、产品线编码、常用 `productId`、特征说明和易混淆字段
+- render-tool-material-finder: 写入 `cmatch` 与广告位映射的边界和 `/api/getPlaceMap` 查法，并记录 `cmatch=719` 的已验证场景特征
+
+### Changed
+- render-tool-material-finder: 主 Skill 和原生物料 UI/API 参考统一指向映射速查表，查找中文样式名或解释字段时不再依赖单条样本反推
+
+## [0.25.2] - 2026-12-17
+### Changed
+- render-tool-material-finder: 强化原生物料的选样与交付规则，区分示例 URL 的页面用途和目标筛选条件，补充样式名称核验、`cmatch` 详情校验、可直接打开详情的完整页面链接，以及“实况预览”的设备连接入口说明
+- render-tool-material-finder: 补充百度极速版产品值、常用视频/下载样式 ID 映射和详情读取时的敏感字段防护
+
+## [0.25.1] - 2026-12-16
+### Fixed
+- render-tool-material-finder: 修正 `/nativeadsMetimaterial` 详情 API 快路径，`mode=oneWithExtInfo` 请求必须同时携带列表行的 `product` 和 `_id`；实测遗漏 `product` 会返回业务 `errno=1001`
+
+## [0.25.0] - 2026-12-16
+### Added
+- render-tool-material-finder: 新增 Render Tool 物料查询 Skill，覆盖 `/nativeadsMetimaterial` 原生物料元数据检索与 `/trace` 实时抽样/最近 48 小时 cuid 查询
+- 原生物料查询优先复用已登录浏览器的同源只读 API，不复制 Cookie、不轮询；接口不可用时回退页面，并只在浏览器内解析后再输出必要字段
+
+### Changed
+- 将 render-tool-material-finder 的维护源迁入 iplugin，并同步两个插件 manifest、活跃 Skills 清单和 Codex 默认提示
+- 插件累计新增 Skill 数增至 25。远端已发到 `0.24.10`，本次从 `0.24.10` 升级到 `0.25.0`
+
 ## [0.24.10] - 2026-12-22
 ### Changed
 - `html-report` 从 `0.7.21` 升级到 `0.8.0`。页面版式、抬头、主色和章节按材料独立设计。代码、表格、胶囊、文件定位和 Diff 复用标准组件，校验器检查页面 CSS 对固定组件的直接覆盖。
