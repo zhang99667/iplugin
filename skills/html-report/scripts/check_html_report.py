@@ -130,6 +130,15 @@ FILE_LOCATION_LINK_RE = re.compile(
     r'([^>]*)>(.*?)</a>',
     re.DOTALL | re.IGNORECASE,
 )
+FILE_LOCATION_COPY_RE = re.compile(
+    r'<button\b(?=[^>]*\bclass=["\'][^"\']*\bfile-location\b)(?=[^>]*\bfile-copy\b)'
+    r'[^>]*>.*?</button>',
+    re.DOTALL | re.IGNORECASE,
+)
+XCODE_OPEN_RE = re.compile(
+    r"""(?:href|data-[\w-]+)\s*=\s*["']xcode://open\?""",
+    re.IGNORECASE,
+)
 
 TEXT_LIKE_LANGS = {"markdown", "text", "txt", "log", "logs", "plain", "plaintext"}
 MEDIA_EXTENSIONS = {".apng", ".avif", ".gif", ".jpeg", ".jpg", ".m4v", ".mov", ".mp4", ".ogg", ".ogv", ".png", ".svg", ".webm", ".webp"}
@@ -619,54 +628,120 @@ def check_behavior_component_markup(source_html: str) -> list[str]:
     return errors
 
 
-def check_file_location_links(source_html: str) -> list[str]:
-    """IDE 跳转显示文件名和行范围，完整路径只放在 href/title。"""
+def html_attribute(tag: str, name: str) -> str:
+    """读取标签属性。命令里的引号已转成实体，不能用截到下一个引号的正则。"""
+
+    match = re.search(
+        rf"""\b{name}\s*=\s*(?:"([^"]*)"|'([^']*)')""",
+        tag,
+        re.IGNORECASE,
+    )
+    if not match:
+        return ""
+    return html_lib.unescape(match.group(1) if match.group(1) is not None else match.group(2))
+
+
+def button_text(tag: str) -> str:
+    match = re.search(r">(.*)</button>\s*$", tag, re.DOTALL | re.IGNORECASE)
+    return fragment_text(match.group(1)) if match else ""
+    """按 POSIX 单引号转义，和构建期 shlex.join 保持同一命令文本。"""
+
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def shell_quote(value: str) -> str:
+    """按 POSIX 单引号转义，和构建期 shell_quote 保持同一命令文本。"""
+
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def xcode_copy_command(absolute_path: str, line: str) -> str:
+    if line:
+        return f"xed --line {line} {shell_quote(absolute_path)}"
+    return f"xed {shell_quote(absolute_path)}"
+
+
+def check_location_label(label: str, title: str, index: int, kind: str) -> list[str]:
+    """短标签只保留文件名或一级父目录，并与 title 的路径和行范围一致。"""
 
     errors: list[str] = []
+    label_match = re.fullmatch(r"([^/<>\r\n]+(?:/[^/<>\r\n]+)?):(\d+)(?:-(\d+))?", label)
+    if not label_match:
+        errors.append(
+            f"第 {index} 个{kind}显示文本应为 文件名:行号-行号；同名时最多增加一级父目录，当前为 {label!r}"
+        )
+    title_match_value = re.fullmatch(r"(.+):(\d+)(?:-(\d+))?", title)
+    if not title_match_value or not Path(title_match_value.group(1)).is_absolute():
+        errors.append(f"第 {index} 个{kind} title 必须保留完整路径和行号")
+        return errors
+    title_file, title_start, title_end = title_match_value.groups()
+    if label_match:
+        label_path, label_start, label_end = label_match.groups()
+        expected_paths = {Path(title_file).name}
+        parent_name = Path(title_file).parent.name
+        if parent_name:
+            expected_paths.add(f"{parent_name}/{Path(title_file).name}")
+        if label_path not in expected_paths:
+            errors.append(f"第 {index} 个{kind}短标签与完整路径不一致")
+        if (label_start, label_end) != (title_start, title_end):
+            errors.append(f"第 {index} 个{kind}短标签与 title 行范围不一致")
+    return errors
+
+
+def check_file_location_links(source_html: str) -> list[str]:
+    """IDEA 链接可点击；Xcode 只能复制 xed 命令，不再接受 xcode://open。"""
+
+    errors: list[str] = []
+    if XCODE_OPEN_RE.search(source_html):
+        errors.append("报告包含无法唤起 Xcode 的 xcode://open 链接，应改为复制 xed --line 命令")
     for index, (attributes, body) in enumerate(FILE_LOCATION_LINK_RE.findall(source_html), start=1):
         label = fragment_text(body)
         href_match = re.search(r'\bhref=["\']([^"\']+)["\']', attributes, re.IGNORECASE)
         title_match = re.search(r'\btitle=["\']([^"\']+)["\']', attributes, re.IGNORECASE)
         href = html_lib.unescape(href_match.group(1)) if href_match else ""
         title = html_lib.unescape(title_match.group(1)) if title_match else ""
-        # 文件名可以包含空格，但可见路径仍限制为文件名或一级父目录。
-        label_match = re.fullmatch(r"([^/<>\r\n]+(?:/[^/<>\r\n]+)?):(\d+)(?:-(\d+))?", label)
-        if not label_match:
-            errors.append(
-                f"第 {index} 个文件定位链接显示文本应为 文件名:行号-行号；同名时最多增加一级父目录，当前为 {label!r}"
-            )
+        errors.extend(check_location_label(label, title, index, "文件定位链接"))
         parsed_href = urlparse(href)
         query = parse_qs(parsed_href.query)
         href_file = query.get("file", [""])[0]
         href_line = query.get("line", [""])[0]
         if (
-            parsed_href.scheme not in IDE_LABELS
+            parsed_href.scheme != "idea"
             or parsed_href.netloc != "open"
             or not href_file
             or not is_positive_ascii_integer(href_line)
         ):
-            errors.append(f"第 {index} 个文件定位链接缺少 IDEA/Xcode 文件和起始行参数")
+            errors.append(f"第 {index} 个文件定位链接缺少 IDEA 文件和起始行参数")
         elif not Path(href_file).is_absolute():
             errors.append(f"第 {index} 个文件定位链接 href 必须使用绝对路径")
         title_match_value = re.fullmatch(r"(.+):(\d+)(?:-(\d+))?", title)
-        if not title_match_value or not Path(title_match_value.group(1)).is_absolute():
-            errors.append(f"第 {index} 个文件定位链接 title 必须保留完整路径和行号")
+        if not title_match_value:
             continue
-        title_file, title_start, title_end = title_match_value.groups()
+        title_file, title_start, _title_end = title_match_value.groups()
         if href_file and href_file != title_file:
             errors.append(f"第 {index} 个文件定位链接 href 与 title 的完整路径不一致")
         if is_positive_ascii_integer(href_line) and href_line != title_start:
             errors.append(f"第 {index} 个文件定位链接 href 起始行与 title 不一致")
-        if label_match:
-            label_path, label_start, label_end = label_match.groups()
-            expected_paths = {Path(title_file).name}
-            parent_name = Path(title_file).parent.name
-            if parent_name:
-                expected_paths.add(f"{parent_name}/{Path(title_file).name}")
-            if label_path not in expected_paths:
-                errors.append(f"第 {index} 个文件定位链接短标签与完整路径不一致")
-            if (label_start, label_end) != (title_start, title_end):
-                errors.append(f"第 {index} 个文件定位链接短标签与 title 行范围不一致")
+    for index, tag in enumerate(FILE_LOCATION_COPY_RE.findall(source_html), start=1):
+        label = button_text(tag)
+        command = html_attribute(tag, "data-copy-command")
+        title = html_attribute(tag, "title")
+        location_title = ""
+        command_parts = re.fullmatch(r"xed --line ([1-9][0-9]*) (.+)", command)
+        if not command_parts:
+            errors.append(f"第 {index} 个 Xcode 定位按钮必须复制 xed --line <行号> <绝对路径>")
+        else:
+            command_line, command_path = command_parts.groups()
+            if len(command_path) >= 2 and command_path[0] == "'" and command_path[-1] == "'":
+                command_path = command_path[1:-1].replace("'\"'\"'", "'")
+            if not Path(command_path).is_absolute():
+                errors.append(f"第 {index} 个 Xcode 定位按钮命令必须使用绝对路径")
+            elif command != xcode_copy_command(command_path, command_line):
+                errors.append(f"第 {index} 个 Xcode 定位按钮命令转义不正确")
+            location_title = f"{command_path}:{command_line}"
+            if title != location_title:
+                errors.append(f"第 {index} 个 Xcode 定位按钮 title 与 xed 命令不一致")
+            errors.extend(check_location_label(label, location_title, index, "Xcode 定位按钮"))
     return errors
 
 
@@ -968,13 +1043,25 @@ def check_review_workspace_pack(pack: object, index: int, css: str) -> list[str]
             errors.append(f"{file_prefix} ideLabel 必须是 IDEA 或 Xcode")
         elif isinstance(ide_kind, str) and ide_kind in IDE_LABELS and ide_label != IDE_LABELS[ide_kind]:
             errors.append(f"{file_prefix} ideLabel 与 ideKind 不一致")
+        if ide_href.startswith("xcode://"):
+            errors.append(f"{file_prefix} ideHref 不能使用无法唤起的 xcode://open，应改为 ideCommand")
+            ide_href = ""
+        ide_command = file.get("ideCommand", "")
+        if "ideCommand" in file and not isinstance(ide_command, str):
+            errors.append(f"{file_prefix} ideCommand 必须是字符串")
+            ide_command = ""
+        elif not isinstance(ide_command, str):
+            ide_command = ""
+        ide_action = file.get("ideAction")
+        if ide_action is not None and ide_action not in {"", "open", "copy"}:
+            errors.append(f"{file_prefix} ideAction 只能是 open 或 copy")
         if ide_href:
             parsed_ide_href = urlparse(ide_href)
             ide_query = parse_qs(parsed_ide_href.query)
             ide_file = ide_query.get("file", [""])[0]
             ide_line = ide_query.get("line", [""])[0]
-            if parsed_ide_href.scheme not in IDE_LABELS or parsed_ide_href.netloc != "open":
-                errors.append(f"{file_prefix} ideHref 只能使用 idea://open 或 xcode://open")
+            if parsed_ide_href.scheme != "idea" or parsed_ide_href.netloc != "open":
+                errors.append(f"{file_prefix} ideHref 只能使用 idea://open")
             elif not ide_file or not Path(ide_file).is_absolute():
                 errors.append(f"{file_prefix} ideHref 必须包含绝对文件路径")
             elif ide_line and not is_positive_ascii_integer(ide_line):
@@ -1016,6 +1103,49 @@ def check_review_workspace_pack(pack: object, index: int, css: str) -> list[str]
                 errors.append(f"{file_prefix} ideKind 与 ideHref 协议不一致")
             if isinstance(ide_label, str) and ide_label != IDE_LABELS.get(parsed_ide_href.scheme):
                 errors.append(f"{file_prefix} ideLabel 与 ideHref 协议不一致")
+        elif ide_command or ide_action == "copy" or ide_kind == "xcode":
+            if ide_kind not in (None, "xcode"):
+                errors.append(f"{file_prefix} Xcode 复制命令不能和 {ide_kind} 混用")
+            if isinstance(ide_label, str) and ide_label != "Xcode":
+                errors.append(f"{file_prefix} ideLabel 与 Xcode 复制命令不一致")
+            command_match = re.fullmatch(r"xed --line ([1-9][0-9]*) (.+)", ide_command)
+            if not command_match:
+                errors.append(f"{file_prefix} ideCommand 必须是 xed --line <行号> <绝对路径>")
+            else:
+                command_line, command_path = command_match.groups()
+                if len(command_path) >= 2 and command_path[0] == "'" and command_path[-1] == "'":
+                    command_path = command_path[1:-1].replace("'\"'\"'", "'")
+                if not isinstance(absolute_path, str) or command_path != absolute_path:
+                    errors.append(f"{file_prefix} ideCommand 与 absolutePath 不一致")
+                elif ide_command != xcode_copy_command(command_path, command_line):
+                    errors.append(f"{file_prefix} ideCommand 转义不正确")
+                else:
+                    location_title = file.get("locationTitle")
+                    display_path = file.get("displayPath")
+                    title_match = (
+                        re.fullmatch(r"(.+):(\d+)(?:-(\d+))?", location_title)
+                        if isinstance(location_title, str)
+                        else None
+                    )
+                    display_match = (
+                        re.fullmatch(r"([^/<>\r\n]+(?:/[^/<>\r\n]+)?):(\d+)(?:-(\d+))?", display_path)
+                        if isinstance(display_path, str)
+                        else None
+                    )
+                    if not title_match or title_match.group(1) != absolute_path or title_match.group(2) != command_line:
+                        errors.append(f"{file_prefix} ideCommand 与 locationTitle 不一致")
+                    if not display_match:
+                        errors.append(f"{file_prefix} displayPath 必须使用短路径和行号")
+                    else:
+                        visible_path, visible_start, visible_end = display_match.groups()
+                        expected_paths = {Path(absolute_path).name}
+                        parent_name = Path(absolute_path).parent.name
+                        if parent_name:
+                            expected_paths.add(f"{parent_name}/{Path(absolute_path).name}")
+                        if visible_path not in expected_paths or visible_start != command_line:
+                            errors.append(f"{file_prefix} ideCommand 与 displayPath 不一致")
+                        elif title_match and (visible_start, visible_end) != title_match.groups()[1:]:
+                            errors.append(f"{file_prefix} displayPath 与 locationTitle 行范围不一致")
 
         file_versions = file.get("versions")
         if not isinstance(file_versions, dict):

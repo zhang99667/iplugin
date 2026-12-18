@@ -17,18 +17,25 @@
   white-space: nowrap;
 }
 a.file-location.file-link,
-a.path.file-link {
+a.path.file-link,
+button.file-location.file-copy,
+button.path.file-copy {
   cursor: pointer;
+  border: 0;
   transition: background .15s, color .15s, box-shadow .15s;
 }
 a.file-location.file-link:hover,
-a.path.file-link:hover {
+a.path.file-link:hover,
+button.file-location.file-copy:hover,
+button.path.file-copy:hover {
   background: #e0e7ff;
   color: #312e81;
   box-shadow: inset 0 0 0 1px rgba(67, 56, 202, .18);
 }
 a.file-location.file-link:focus-visible,
-a.path.file-link:focus-visible {
+a.path.file-link:focus-visible,
+button.file-location.file-copy:focus-visible,
+button.path.file-copy:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

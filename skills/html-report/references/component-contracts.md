@@ -23,7 +23,7 @@
 | `base` | 默认 | 无 | 完整正文 |
 | `interactions` | 默认 | `base` | `<details>` 原生可用；只失去回到顶部增强 |
 | `table` | `.table-wrap` | `base` | 普通表格可读、可横向滚动 |
-| `file-location` | `.file-location` / `.file-link` | `base` | IDEA / Xcode 链接仍可点击 |
+| `file-location` | `.file-location` / `.file-link` / `.file-copy` | `base` | IDEA 链接仍可点击；Xcode 按钮在无 JS 时仍可从 title 复制命令 |
 | `code-block` | `.code-wrap` / `.ascii-diagram` | `base`、`interactions` | 代码仍可选中；只失去复制按钮增强 |
 | `diff-viewer` | `.diff-viewer` | `code-block` | 完整 diff 表格可读 |
 | `media` | `.media-evidence` / `.media-frame` | `base` | 图片和视频仍可直接查看 |
@@ -70,9 +70,9 @@
    href="idea://open?file=/repo/android/native/AndroidBridge.h&amp;line=1050"
    title="/repo/android/native/AndroidBridge.h:1050-1070">AndroidBridge.h:1050-1070</a>
 
-<a class="file-location file-link"
-   href="xcode://open?file=/repo/ios/native/IOSBridge.h&amp;line=42"
-   title="/repo/ios/native/IOSBridge.h:42-50">IOSBridge.h:42-50</a>
+<button class="file-location file-copy" type="button"
+   data-copy-command="xed --line 42 '/repo/ios/native/IOSBridge.h'"
+   title="/repo/ios/native/IOSBridge.h:42">IOSBridge.h:42</button>
 ```
 
 同名文件消歧示例：
@@ -83,10 +83,11 @@ flowvideo/FlowVideoHelper.kt:1050-1070
 
 约束：
 
-- 行范围跳转到起始行，展示和 `title` 保留完整范围。
-- `href` 的文件路径、起始行必须与 `title` 一致。
+- IDEA 链接跳到起始行，展示和 `title` 可以保留完整范围。Xcode 按钮的可见文本、命令和 title 都使用起始行；结束行写在按钮旁的正文里，不放进 `xed --line`。
+- IDEA 的 `href` 文件路径、起始行必须与 `title` 一致。Xcode 按钮的命令路径、起始行必须与 `title` 的路径和起始行一致。
 - 短标签的文件名、父目录和行范围必须与完整定位一致。
-- 没有绝对路径时使用不可点击的 `.path` 文本，不编造 IDE 链接。
+- 没有绝对路径时使用不可点击的 `.path` 文本，不编造 IDE 链接，也不编造 `xed` 命令。
+- 禁止生成 `xcode://open`。Xcode 只提供复制命令，因为浏览器不能执行 `xed`，而 Xcode 也没有对应的 URL handler。
 
 ## 5. 代码和 Diff
 

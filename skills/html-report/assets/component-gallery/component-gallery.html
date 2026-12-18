@@ -928,18 +928,25 @@ details[open] summary::before { transform: rotate(90deg); }
   white-space: nowrap;
 }
 a.file-location.file-link,
-a.path.file-link {
+a.path.file-link,
+button.file-location.file-copy,
+button.path.file-copy {
   cursor: pointer;
+  border: 0;
   transition: background .15s, color .15s, box-shadow .15s;
 }
 a.file-location.file-link:hover,
-a.path.file-link:hover {
+a.path.file-link:hover,
+button.file-location.file-copy:hover,
+button.path.file-copy:hover {
   background: #e0e7ff;
   color: #312e81;
   box-shadow: inset 0 0 0 1px rgba(67, 56, 202, .18);
 }
 a.file-location.file-link:focus-visible,
-a.path.file-link:focus-visible {
+a.path.file-link:focus-visible,
+button.file-location.file-copy:focus-visible,
+button.path.file-copy:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1676,7 +1683,7 @@ section[id], h2[id] { scroll-margin-top: 24px; }
 .sortable th[aria-sort="ascending"] .sort-arrow,
 .sortable th[aria-sort="descending"] .sort-arrow { color: var(--accent); }
 /* html-report component: review-workspace */
-/* 多版本 Review Workspace：仅在代码评审需要 2-3 份完整源码并排审阅时内联。 */
+/* 多版本 Review Workspace：2 到 4 份完整源码并排审阅。 */
 .review-workspace {
   --rw-editor-bg: #10231f;
   --rw-editor-panel: #143029;
@@ -1692,8 +1699,8 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   min-width: 0;
 }
 main.rw-layout-wide {
-  width: min(100%, 1500px);
-  max-width: 1500px;
+  width: 100% !important;
+  max-width: none !important;
 }
 .layout-with-toc.rw-layout-wide { max-width: 1680px; }
 .review-workspace .rw-toolbar {
@@ -1755,10 +1762,11 @@ main.rw-layout-wide {
 .review-workspace .rw-body {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  min-height: 680px;
+  align-items: start;
 }
 .review-workspace .rw-file-nav {
-  max-height: 82vh;
+  height: 66vh;
+  min-height: 500px;
   overflow: auto;
   padding: 8px;
   background: #f8fafc;
@@ -1797,7 +1805,20 @@ main.rw-layout-wide {
   display: block;
   font-size: 13px;
   font-weight: 800;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.review-workspace .rw-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.review-workspace .rw-zoom-label {
+  min-width: 42px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
 }
 .review-workspace .rw-file-sub {
   display: flex;
@@ -2040,6 +2061,8 @@ main.rw-layout-wide {
 @media (max-width: 900px) {
   .review-workspace .rw-body { display: block; }
   .review-workspace .rw-file-nav {
+    height: auto;
+    min-height: 0;
     max-height: 260px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
@@ -2191,9 +2214,9 @@ main.rw-layout-wide {
           <a class="file-location file-link"
              href="idea://open?file=/repo/demo/android/native/AndroidBridge.h&amp;line=128"
              title="/repo/demo/android/native/AndroidBridge.h:128-146">AndroidBridge.h:128-146</a>
-          <a class="file-location file-link"
-             href="xcode://open?file=/repo/demo/ios/native/IOSBridge.h&amp;line=42"
-             title="/repo/demo/ios/native/IOSBridge.h:42-50">IOSBridge.h:42-50</a>
+          <button class="file-location file-copy" type="button"
+             data-copy-command="xed --line 42 '/repo/demo/ios/native/IOSBridge.h'"
+             title="/repo/demo/ios/native/IOSBridge.h:42">IOSBridge.h:42</button>
           <span class="path">relative/UnknownSource.kt:42</span>
         </div>
       </section>
@@ -2364,13 +2387,13 @@ main.rw-layout-wide {
       <section class="gallery-section" id="workspace">
         <h2>Review Workspace</h2>
         <section class="review-workspace" data-review-workspace data-workspace-id="component-gallery-workspace">
-  <div data-review-workspace-root><div class="rw-toolbar"><input class="rw-input rw-search" type="search" placeholder="筛选文件名、结论或路径" disabled /><select class="rw-input" disabled><option>全部结论</option></select><button class="rw-button is-active" type="button" disabled>同步滚动：开</button><button class="rw-button" type="button" disabled>只看差异：关</button><button class="rw-button" type="button" disabled>跳到参考行</button><span class="rw-toolbar-spacer"></span><span class="rw-progress">静态预览 · 1 个文件</span></div><div class="rw-body"><nav class="rw-file-nav" aria-label="文件列表"><div class="rw-file-item is-active"><span class="rw-file-name">SharedReportBuilder.kt</span><span class="rw-file-sub"><span class="rw-status rw-tone-warning">已修改</span><span>gallery</span></span></div></nav><div class="rw-stage"><div class="rw-overview"><div class="rw-overview-top"><div><h3>SharedReportBuilder.kt</h3><div class="rw-meta"><a class="file-location file-link path rw-path" href="xcode://open?file=/repo/demo/ios/shared/SharedReportBuilder.kt&amp;line=2" title="/repo/demo/ios/shared/SharedReportBuilder.kt:2-3">SharedReportBuilder.kt:2-3</a><span class="rw-status rw-tone-warning">已修改</span><span class="rw-relation">Before ≠ After</span></div></div><div class="rw-reference">参考行：2-3</div></div><p><b>结论：</b>修改后通过统一装配器生成报告。</p><p><b>处理：</b>核对组件声明与最终校验结果。</p></div><div class="rw-panes" style="--rw-pane-count:2"><div class="rw-code-pane"><header class="rw-pane-header"><div><span class="rw-pane-title">Before</span><span class="rw-pane-ref"> · 3 行</span></div><button class="rw-pane-copy" type="button" disabled>复制</button></header><div class="rw-code-scroll"><div class="rw-code-lines"><div class="rw-code-line rw-keep-line" data-line="1"><span class="rw-ln">1</span><span class="rw-src"><span class="tok-key">fun</span> <span class="tok-fn">build</span>(html: <span class="tok-type">String</span>): <span class="tok-type">String</span> {</span></div>
+  <div data-review-workspace-root><div class="rw-toolbar"><input class="rw-input rw-search" type="search" placeholder="筛选文件名、结论或路径" disabled /><select class="rw-input" disabled><option>全部结论</option></select><button class="rw-button is-active" type="button" disabled>同步滚动：开</button><button class="rw-button" type="button" disabled>只看差异：关</button><button class="rw-button" type="button" disabled>跳到参考行</button><span class="rw-toolbar-spacer"></span><span class="rw-progress">静态预览 · 1 个文件</span></div><div class="rw-body"><nav class="rw-file-nav" aria-label="文件列表"><div class="rw-file-item is-active"><span class="rw-file-name">SharedReportBuilder.kt</span><span class="rw-file-sub"><span class="rw-status rw-tone-warning">已修改</span><span>gallery</span></span></div></nav><div class="rw-stage"><div class="rw-overview"><div class="rw-overview-top"><div><h3>SharedReportBuilder.kt</h3><div class="rw-meta"><button class="file-location path rw-path file-copy" type="button" data-copy-command="xed --line 2 &#x27;/repo/demo/ios/shared/SharedReportBuilder.kt&#x27;" title="/repo/demo/ios/shared/SharedReportBuilder.kt:2">SharedReportBuilder.kt:2</button><span class="rw-status rw-tone-warning">已修改</span><span class="rw-relation">Before ≠ After</span></div></div><div class="rw-reference">参考行：2-3</div></div><p><b>结论：</b>修改后通过统一装配器生成报告。</p><p><b>处理：</b>核对组件声明与最终校验结果。</p></div><div class="rw-panes" style="--rw-pane-count:2"><div class="rw-code-pane"><header class="rw-pane-header"><div><span class="rw-pane-title">Before</span><span class="rw-pane-ref"> · 3 行</span></div><button class="rw-pane-copy" type="button" disabled>复制</button></header><div class="rw-code-scroll"><div class="rw-code-lines"><div class="rw-code-line rw-keep-line" data-line="1"><span class="rw-ln">1</span><span class="rw-src"><span class="tok-key">fun</span> <span class="tok-fn">build</span>(html: <span class="tok-type">String</span>): <span class="tok-type">String</span> {</span></div>
 <div class="rw-code-line rw-mark-primary rw-focus-line rw-keep-line" data-line="2"><span class="rw-ln">2</span><span class="rw-src">    <span class="tok-key">return</span> html</span></div>
 <div class="rw-code-line rw-keep-line" data-line="3"><span class="rw-ln">3</span><span class="rw-src">}</span></div></div></div></div><div class="rw-code-pane"><header class="rw-pane-header"><div><span class="rw-pane-title">After</span><span class="rw-pane-ref"> · 4 行</span></div><button class="rw-pane-copy" type="button" disabled>复制</button></header><div class="rw-code-scroll"><div class="rw-code-lines"><div class="rw-code-line rw-keep-line" data-line="1"><span class="rw-ln">1</span><span class="rw-src"><span class="tok-key">fun</span> <span class="tok-fn">build</span>(html: <span class="tok-type">String</span>): <span class="tok-type">String</span> {</span></div>
 <div class="rw-code-line rw-mark-primary rw-focus-line rw-keep-line" data-line="2"><span class="rw-ln">2</span><span class="rw-src">    <span class="tok-key">val</span> assembled = <span class="tok-fn">assembleHtml</span>(html)</span></div>
 <div class="rw-code-line rw-mark-primary rw-keep-line" data-line="3"><span class="rw-ln">3</span><span class="rw-src">    <span class="tok-key">return</span> assembled</span></div>
 <div class="rw-code-line rw-keep-line" data-line="4"><span class="rw-ln">4</span><span class="rw-src">}</span></div></div></div></div></div><div class="rw-legend"><span class="rw-legend-item"><i class="rw-legend-dot rw-dot-focus"></i>参考行</span><span class="rw-legend-item"><i class="rw-legend-dot rw-dot-primary"></i>Before ↔ After 差异</span><span class="rw-legend-item"><i class="rw-legend-dot rw-dot-secondary"></i>补充差异</span></div></div></div></div>
-  <script type="application/json" data-review-workspace-data>{"workspaceId":"component-gallery-workspace","storageKey":"html-report-review-workspace:component-gallery-workspace","title":"Review Workspace","versions":[{"id":"before","label":"Before","jumpLabel":"Before","ref":""},{"id":"after","label":"After","jumpLabel":"After","ref":""}],"legend":{"focus":"参考行","primary":"Before ↔ After 差异","secondary":"补充差异"},"files":[{"id":"report-builder","filename":"SharedReportBuilder.kt","path":"ios/shared/SharedReportBuilder.kt","displayPath":"SharedReportBuilder.kt:2-3","locationTitle":"/repo/demo/ios/shared/SharedReportBuilder.kt:2-3","absolutePath":"/repo/demo/ios/shared/SharedReportBuilder.kt","ideKind":"xcode","ideLabel":"Xcode","ideHref":"xcode://open?file=/repo/demo/ios/shared/SharedReportBuilder.kt\u0026line=2","group":"gallery","status":{"id":"modified","label":"已修改","tone":"warning"},"relation":"Before ≠ After","conclusion":"修改后通过统一装配器生成报告。","action":"核对组件声明与最终校验结果。","reference":"参考行：2-3","versions":{"before":{"ref":"","language":"kotlin","lines":["\u003cspan class=\"tok-key\"\u003efun\u003c/span\u003e \u003cspan class=\"tok-fn\"\u003ebuild\u003c/span\u003e(html: \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e): \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e {","    \u003cspan class=\"tok-key\"\u003ereturn\u003c/span\u003e html","}"],"marks":{"primary":[2],"secondary":[],"focus":[2],"context":[1,2,3]}},"after":{"ref":"","language":"kotlin","lines":["\u003cspan class=\"tok-key\"\u003efun\u003c/span\u003e \u003cspan class=\"tok-fn\"\u003ebuild\u003c/span\u003e(html: \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e): \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e {","    \u003cspan class=\"tok-key\"\u003eval\u003c/span\u003e assembled = \u003cspan class=\"tok-fn\"\u003eassembleHtml\u003c/span\u003e(html)","    \u003cspan class=\"tok-key\"\u003ereturn\u003c/span\u003e assembled","}"],"marks":{"primary":[2,3],"secondary":[],"focus":[2],"context":[1,2,3,4]}}}}]}</script>
+  <script type="application/json" data-review-workspace-data>{"workspaceId":"component-gallery-workspace","storageKey":"html-report-review-workspace:component-gallery-workspace","title":"Review Workspace","versions":[{"id":"before","label":"Before","jumpLabel":"Before","ref":""},{"id":"after","label":"After","jumpLabel":"After","ref":""}],"legend":{"focus":"参考行","primary":"Before ↔ After 差异","secondary":"补充差异"},"files":[{"id":"report-builder","filename":"SharedReportBuilder.kt","path":"ios/shared/SharedReportBuilder.kt","displayPath":"SharedReportBuilder.kt:2","locationTitle":"/repo/demo/ios/shared/SharedReportBuilder.kt:2","absolutePath":"/repo/demo/ios/shared/SharedReportBuilder.kt","ideKind":"xcode","ideLabel":"Xcode","ideHref":"","ideAction":"copy","ideCommand":"xed --line 2 '/repo/demo/ios/shared/SharedReportBuilder.kt'","group":"gallery","status":{"id":"modified","label":"已修改","tone":"warning"},"relation":"Before ≠ After","conclusion":"修改后通过统一装配器生成报告。","action":"核对组件声明与最终校验结果。","reference":"参考行：2-3","versions":{"before":{"ref":"","language":"kotlin","lines":["\u003cspan class=\"tok-key\"\u003efun\u003c/span\u003e \u003cspan class=\"tok-fn\"\u003ebuild\u003c/span\u003e(html: \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e): \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e {","    \u003cspan class=\"tok-key\"\u003ereturn\u003c/span\u003e html","}"],"marks":{"primary":[2],"secondary":[],"focus":[2],"context":[1,2,3]}},"after":{"ref":"","language":"kotlin","lines":["\u003cspan class=\"tok-key\"\u003efun\u003c/span\u003e \u003cspan class=\"tok-fn\"\u003ebuild\u003c/span\u003e(html: \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e): \u003cspan class=\"tok-type\"\u003eString\u003c/span\u003e {","    \u003cspan class=\"tok-key\"\u003eval\u003c/span\u003e assembled = \u003cspan class=\"tok-fn\"\u003eassembleHtml\u003c/span\u003e(html)","    \u003cspan class=\"tok-key\"\u003ereturn\u003c/span\u003e assembled","}"],"marks":{"primary":[2,3],"secondary":[],"focus":[2],"context":[1,2,3,4]}}}}]}</script>
   <noscript><p>当前显示首文件静态快照；启用 JavaScript 后可切换文件和版本。</p></noscript>
 </section>
 <script data-review-workspace-runtime>
@@ -2391,14 +2414,46 @@ main.rw-layout-wide {
     return new Set(Array.isArray(values) ? values : []);
   }
 
+  function escapeText(value) {
+    return String(value).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+  }
+
+  function wrapFileName(filename) {
+    const value = String(filename || "");
+    const dot = value.lastIndexOf(".");
+    const stem = dot > 0 ? value.slice(0, dot) : value;
+    const suffix = dot > 0 ? value.slice(dot) : "";
+    const parts = stem.split(/[_-]+|(?=[A-Z])/).filter(Boolean);
+    return parts.map(escapeText).join("<wbr>") + escapeText(suffix);
+  }
+
   function ideHref(file) {
-    // 新 runtime 优先读取 ideHref，并兼容历史报告中的 ideaHref
-    return file?.ideHref || file?.ideaHref || "";
+    // 新 runtime 优先读取 ideHref，并兼容历史报告中的 ideaHref。
+    // 以 xcode 协议开头的旧链接没有系统处理程序，按无链接处理并改走复制命令。
+    const href = file?.ideHref || file?.ideaHref || "";
+    return href.startsWith("xcode://") ? "" : href;
+  }
+
+  function ideCommand(file) {
+    if (file?.ideCommand) return file.ideCommand;
+    // 历史报告只存了无效的 Xcode open 链接，现场还原成 xed 命令。
+    const legacy = file?.ideHref || "";
+    if (!legacy.startsWith("xcode://") || !file?.absolutePath) return "";
+    const line = new URL(legacy.replace(/^xcode:/, "http:")).searchParams.get("line");
+    return line ? `xed --line ${line} ${quoteShell(file.absolutePath)}` : `xed ${quoteShell(file.absolutePath)}`;
+  }
+
+  function quoteShell(value) {
+    return `'${String(value).replace(/'/g, "'\\''")}'`;
   }
 
   function ideLabel(file) {
     if (file?.ideLabel) return file.ideLabel;
-    return ideHref(file).startsWith("xcode://") ? "Xcode" : "IDEA";
+    return file?.ideKind === "xcode" || (file?.ideHref || "").startsWith("xcode://") ? "Xcode" : "IDEA";
+  }
+
+  function usesXcodeCopy(file) {
+    return Boolean(ideCommand(file)) && !ideHref(file);
   }
 
   function htmlToText(value) {
@@ -2439,6 +2494,7 @@ main.rw-layout-wide {
       this.currentId = this.config.files[0]?.id || "";
       this.syncScroll = true;
       this.diffOnly = false;
+      this.fontScale = 1;
       this.syncing = false;
       this.reviewed = this.loadReviewed();
       this.elements = {};
@@ -2450,7 +2506,7 @@ main.rw-layout-wide {
       }
       const config = JSON.parse(this.dataNode.textContent || "{}");
       if (!Array.isArray(config.versions) || config.versions.length < 2 || config.versions.length > 3) {
-        throw new Error("Review Workspace 只支持 2 到 3 个版本");
+        throw new Error("Review Workspace 只支持 2 到 4 个版本");
       }
       if (!Array.isArray(config.files) || !config.files.length) {
         throw new Error("Review Workspace 至少需要一个文件");
@@ -2483,6 +2539,7 @@ main.rw-layout-wide {
       this.renderPanes();
       this.bindEvents();
       this.renderFile(this.currentId);
+      this.applyFont();
       this.shell.dataset.reviewWorkspaceReady = "true";
     }
 
@@ -2494,6 +2551,11 @@ main.rw-layout-wide {
           <select class="rw-input" data-rw-role="status-filter" aria-label="按结论筛选"></select>
           <button class="rw-button is-active" data-rw-role="sync" type="button">同步滚动：开</button>
           <button class="rw-button" data-rw-role="diff" type="button">只看差异：关</button>
+          <span class="rw-zoom-group">
+            <button class="rw-button" data-rw-role="font-down" type="button" aria-label="缩小字号">A-</button>
+            <span class="rw-zoom-label" data-rw-role="font-label">100%</span>
+            <button class="rw-button" data-rw-role="font-up" type="button" aria-label="放大字号">A+</button>
+          </span>
           <button class="rw-button" data-rw-role="focus" type="button">跳到参考行</button>
           <select class="rw-input" data-rw-role="jump-version" aria-label="跳转版本"></select>
           <input class="rw-input rw-line-input" data-rw-role="jump-line" type="number"
@@ -2593,6 +2655,8 @@ main.rw-layout-wide {
       this.elements["status-filter"].addEventListener("change", () => this.renderNav());
       this.elements.sync.addEventListener("click", () => this.toggleSync());
       this.elements.diff.addEventListener("click", () => this.toggleDiff());
+      this.elements["font-down"].addEventListener("click", () => this.changeFont(-1));
+      this.elements["font-up"].addEventListener("click", () => this.changeFont(1));
       this.elements.focus.addEventListener("click", () => this.jumpToFocus());
       this.elements.jump.addEventListener("click", () => this.jumpFromToolbar());
       this.elements["jump-line"].addEventListener("keydown", event => {
@@ -2636,15 +2700,25 @@ main.rw-layout-wide {
 
       const meta = createElement("div", "rw-meta");
       const href = ideHref(file);
-      const path = createElement(href ? "a" : "span", "path rw-path", file.displayPath || file.path);
-      path.title = file.locationTitle || file.absolutePath || file.path || "";
+      const command = ideCommand(file);
       if (href) {
-        path.classList.add("file-link");
-        // 有明确起始行时启用统一 IDE 定位组件；短标签与完整 title 均来自构建期校验数据。
-        if (href.includes("&line=")) path.classList.add("file-location");
-        path.href = href;
+        const link = createElement("a", "path rw-path file-link", file.displayPath || file.path);
+        link.title = file.locationTitle || file.absolutePath || file.path || "";
+        if (href.includes("&line=")) link.classList.add("file-location");
+        link.href = href;
+        meta.appendChild(link);
+      } else if (command) {
+        const button = createElement("button", "path rw-path file-location file-copy", file.displayPath || file.path);
+        button.type = "button";
+        button.title = file.locationTitle || file.absolutePath || file.path || "";
+        button.dataset.copyCommand = command;
+        button.addEventListener("click", () => this.copyCommand(command, "已复制 xed 命令"));
+        meta.appendChild(button);
+      } else {
+        const path = createElement("span", "path rw-path", file.displayPath || file.path || "");
+        path.title = file.locationTitle || file.absolutePath || file.path || "";
+        meta.appendChild(path);
       }
-      meta.appendChild(path);
 
       const status = file.status || {};
       const statusChip = createElement("span", `rw-status rw-tone-${status.tone || "neutral"}`, status.label || "未分类");
@@ -2727,7 +2801,9 @@ main.rw-layout-wide {
         button.classList.toggle("is-active", file.id === this.currentId);
         button.classList.toggle("is-reviewed", this.reviewed.has(file.id));
 
-        button.appendChild(createElement("span", "rw-file-name", file.filename));
+        const name = createElement("span", "rw-file-name");
+        name.innerHTML = wrapFileName(file.filename);
+        button.appendChild(name);
         const sub = createElement("span", "rw-file-sub");
         sub.append(
           createElement("span", `rw-status rw-tone-${status.tone || "neutral"}`, status.label || "未分类"),
@@ -2743,6 +2819,29 @@ main.rw-layout-wide {
       this.syncScroll = !this.syncScroll;
       this.elements.sync.textContent = `同步滚动：${this.syncScroll ? "开" : "关"}`;
       this.elements.sync.classList.toggle("is-active", this.syncScroll);
+    }
+
+    fontSteps() {
+      return [0.9, 1, 1.15, 1.35, 1.6, 1.9];
+    }
+
+    changeFont(direction) {
+      const steps = this.fontSteps();
+      const index = steps.indexOf(this.fontScale);
+      const next = steps[Math.min(steps.length - 1, Math.max(0, (index < 0 ? 1 : index) + direction))];
+      if (next === this.fontScale) return;
+      this.fontScale = next;
+      this.applyFont();
+    }
+
+    applyFont() {
+      const fontSize = `${Math.round(12 * this.fontScale)}px`;
+      this.mountPoint.querySelectorAll(".rw-code-scroll").forEach(scroll => {
+        scroll.style.fontSize = fontSize;
+      });
+      this.elements["font-label"].textContent = `${Math.round(this.fontScale * 100)}%`;
+      this.elements["font-down"].disabled = this.fontScale === this.fontSteps()[0];
+      this.elements["font-up"].disabled = this.fontScale === this.fontSteps()[this.fontSteps().length - 1];
     }
 
     toggleDiff() {
@@ -2819,14 +2918,32 @@ main.rw-layout-wide {
 
     updateIdeButton(file) {
       const href = ideHref(file);
+      const command = ideCommand(file);
       const label = ideLabel(file);
-      this.elements.ide.disabled = !href;
-      this.elements.ide.textContent = `${label} 打开`;
-      this.elements.ide.title = href ? `在 ${label} 中打开当前文件` : "当前文件没有绝对路径";
+      const copyMode = usesXcodeCopy(file);
+      this.elements.ide.disabled = copyMode ? !command : !href;
+      this.elements.ide.textContent = copyMode ? "复制 xed 命令" : `${label} 打开`;
+      this.elements.ide.title = copyMode
+        ? (command || "当前文件没有绝对路径")
+        : (href ? `在 ${label} 中打开当前文件` : "当前文件没有绝对路径");
+    }
+
+    async copyCommand(command, successMessage) {
+      try {
+        await copyText(command);
+        this.notify(successMessage);
+      } catch (_error) {
+        this.notify("复制失败，请从标题提示里手动复制");
+      }
     }
 
     openInIde() {
       const file = this.filesById.get(this.currentId);
+      const command = ideCommand(file);
+      if (usesXcodeCopy(file)) {
+        this.copyCommand(command, "已复制 xed 命令");
+        return;
+      }
       const href = ideHref(file);
       if (href) window.location.href = href;
     }
@@ -2933,6 +3050,69 @@ main.rw-layout-wide {
 })();
 /* HTML_REPORT_INTERACTIONS_RUNTIME_END */
 </script>
+<script data-html-report-runtime="file-location">
+/* HTML_REPORT_FILE_LOCATION_RUNTIME_START */
+(() => {
+  "use strict";
+
+  const RUNTIME_NAME = "HtmlReportFileLocation";
+  if (window[RUNTIME_NAME]?.installed) return;
+
+  let toastTimer = 0;
+
+  function showToast(message) {
+    let toast = document.querySelector(".toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1500);
+  }
+
+  function fallbackCopy(text) {
+    const input = document.createElement("textarea");
+    input.value = text;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    return copied;
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_error) {
+        // file:// 页面经常没有 Clipboard API 权限，回退到选区复制。
+      }
+    }
+    return fallbackCopy(text);
+  }
+
+  document.addEventListener("click", async event => {
+    const button = event.target.closest("button.file-copy[data-copy-command]");
+    if (!button || button.closest("[data-review-workspace]")) return;
+    const command = button.dataset.copyCommand || "";
+    if (!command) return;
+    const copied = await copyText(command);
+    showToast(copied ? "已复制 xed 命令" : "复制失败，请从按钮提示里手动复制");
+  });
+
+  window[RUNTIME_NAME] = { installed: true };
+})();
+/* HTML_REPORT_FILE_LOCATION_RUNTIME_END */
+</script>
 <script data-html-report-runtime="code-block">
 /* HTML_REPORT_CODE_BLOCK_RUNTIME_START */
 (() => {
@@ -2947,6 +3127,7 @@ main.rw-layout-wide {
     diff: 'Diff',
     ets: 'ETS',
     go: 'Go',
+    gradle: 'Gradle',
     ini: 'INI',
     java: 'Java',
     js: 'JavaScript',
@@ -2994,7 +3175,10 @@ main.rw-layout-wide {
     mkd: 'markdown',
     mdown: 'markdown',
     py: 'python',
+    gradle: 'gradle',
+    'gradle.kts': 'kotlin',
     html: 'xml',
+    xml: 'xml',
     xhtml: 'xml',
     svg: 'xml',
     plist: 'xml',

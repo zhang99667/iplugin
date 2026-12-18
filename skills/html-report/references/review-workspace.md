@@ -196,7 +196,7 @@ Review Workspace 用于在单文件 HTML 代码评审报告中审阅多个文件
 | `filename` | 是 | 文件名 |
 | `path` | 否 | 搜索和回退展示用路径 |
 | `display_path` | 否 | 页面短标签；默认 `文件名:行号`，同名消歧最多增加一级父目录 |
-| `absolute_path` | 否 | 必须是绝对路径；有值时按所选 IDE 构建 `idea://open` 或 `xcode://open` 链接，相对路径只放在 `path` |
+| `absolute_path` | 否 | 必须是绝对路径；IDEA 有值时构建 `idea://open`，Xcode 有值时生成 `xed --line` 复制命令，相对路径只放在 `path` |
 | `ide` | 否 | 文件级 IDE 显式覆盖，只允许 `idea` / `xcode` |
 | `ide_line` | 否 | IDE 跳转行；缺省时优先取右侧较新版本的首个 `focus` 行 |
 | `idea_line` | 否 | 旧规格兼容字段，等价于 `ide_line`；新规格不要继续使用，两者同时存在时必须一致 |
@@ -223,9 +223,9 @@ IDE 选择顺序：
 3. 不根据源码语言或扩展名推断 IDE；混合端方案通过文件级 `ide` 标明文件所属端。
 4. 没有 `default_ide` 且文件未显式设置时，为兼容历史行为回退 IDEA。
 
-Builder 新产物只写通用 `ideHref`。新版 runtime 和校验器仍可读取历史报告中的 `ideaHref`；
+Builder 新产物只写通用定位字段。IDEA 写 `ideHref` 和 `ideAction: "open"`；Xcode 写空的 `ideHref`、`ideAction: "copy"` 和 `ideCommand`。新版 runtime 和校验器仍可读取历史报告中的 `ideaHref`；历史报告里的 `xcode://open` 不再当作可点击链接，runtime 会按绝对路径还原成 `xed --line`。
 需要把新 Xcode Workspace 片段加入旧报告时，应同时重新生成首个带 runtime 的 Workspace，
-避免旧 runtime 继续显示固定的 IDEA 按钮文案。
+避免旧 runtime 继续把 Xcode 按钮当成 `xcode://open` 跳转。
 
 ### 每个版本的源码字段
 
@@ -271,7 +271,7 @@ git show backup/ref:path/to/File.kt
 - 900px 以下改为文件导航在上、版本窗格单列。
 - 打印时隐藏工具栏、文件导航和复制按钮，按版本纵向输出静态源码。
 - 重要结论必须在 Workspace 外的普通正文中出现，不能只藏在需要 JS 的交互区。
-- IDE 跳转显示短标签，完整路径和行号保留在 `href` / `title`；工具栏按当前文件动态显示“IDEA 打开”或“Xcode 打开”，静态快照与 runtime 切换后的结构必须一致。
+- IDE 定位显示短标签。IDEA 的完整路径和行号保留在 `href` / `title`，工具栏显示“IDEA 打开”。Xcode 不生成 URL，路径按钮和工具栏都复制 `xed --line` 命令；静态快照与 runtime 切换后的结构必须一致。
 
 ## 预览与回归
 

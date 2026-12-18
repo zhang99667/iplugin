@@ -1091,16 +1091,31 @@ index 1111111..2222222 100644
         self.assertIn("file-location", components)
         self.assertEqual([], self.validate_html(assembled))
 
-    def test_file_location_accepts_xcode_target(self) -> None:
+    def test_file_location_copies_xcode_command(self) -> None:
         body = """
-<a class="file-location file-link"
-   href="xcode://open?file=/repo/ios/My%20View.swift&amp;line=42"
-   title="/repo/ios/My View.swift:42-50">My View.swift:42-50</a>
+<button class="file-location file-copy" type="button"
+   data-copy-command="xed --line 42 '/repo/ios/My View.swift'"
+   title="/repo/ios/My View.swift:42">My View.swift:42</button>
 """
         assembled, components = assemble_report.assemble_html(self.report_html("", body))
 
         self.assertIn("file-location", components)
+        self.assertIn('data-html-report-runtime="file-location"', assembled)
+        self.assertNotIn('href="xcode://', assembled)
         self.assertEqual([], self.validate_html(assembled))
+
+    def test_file_location_rejects_dead_xcode_url(self) -> None:
+        body = """
+<a class="file-location file-link"
+   href="xcode://open?file=/repo/ios/FeedView.swift&amp;line=42"
+   title="/repo/ios/FeedView.swift:42">FeedView.swift:42</a>
+"""
+        assembled, _ = assemble_report.assemble_html(self.report_html("", body))
+
+        errors = self.validate_html(assembled)
+
+        self.assertTrue(any("xcode://open" in error for error in errors))
+        self.assertTrue(any("缺少 IDEA 文件和起始行参数" in error for error in errors))
 
     def test_file_location_rejects_unsupported_ide_scheme(self) -> None:
         body = """
@@ -1112,7 +1127,7 @@ index 1111111..2222222 100644
 
         errors = self.validate_html(assembled)
 
-        self.assertTrue(any("缺少 IDEA/Xcode 文件和起始行参数" in error for error in errors))
+        self.assertTrue(any("缺少 IDEA 文件和起始行参数" in error for error in errors))
 
     def test_file_location_rejects_zero_line(self) -> None:
         body = """
@@ -1124,7 +1139,7 @@ index 1111111..2222222 100644
 
         errors = self.validate_html(assembled)
 
-        self.assertTrue(any("缺少 IDEA/Xcode 文件和起始行参数" in error for error in errors))
+        self.assertTrue(any("缺少 IDEA 文件和起始行参数" in error for error in errors))
 
     def test_file_location_rejects_non_ascii_digit_line(self) -> None:
         body = """
@@ -1136,7 +1151,7 @@ index 1111111..2222222 100644
 
         errors = self.validate_html(assembled)
 
-        self.assertTrue(any("缺少 IDEA/Xcode 文件和起始行参数" in error for error in errors))
+        self.assertTrue(any("缺少 IDEA 文件和起始行参数" in error for error in errors))
 
     def test_file_location_rejects_visible_full_path(self) -> None:
         body = """
@@ -1284,12 +1299,15 @@ index 1111111..2222222 100644
         file_config = config["files"][0]
         self.assertEqual("xcode", file_config["ideKind"])
         self.assertEqual("Xcode", file_config["ideLabel"])
+        self.assertEqual("", file_config["ideHref"])
+        self.assertEqual("copy", file_config["ideAction"])
         self.assertEqual(
-            "xcode://open?file=/repo/ios/shared/SharedPresenter.kt&line=2",
-            file_config["ideHref"],
+            "xed --line 2 '/repo/ios/shared/SharedPresenter.kt'",
+            file_config["ideCommand"],
         )
-        self.assertNotIn("ideaHref", file_config)
-        self.assertIn("Xcode", assembled)
+        self.assertNotIn('href="xcode://', assembled)
+        self.assertIn("复制 xed 命令", assembled)
+        self.assertIn("data-copy-command=", assembled)
         self.assertEqual([], self.validate_html(assembled))
 
     def test_review_workspace_uses_solution_default_and_file_override(self) -> None:
@@ -1473,7 +1491,9 @@ index 1111111..2222222 100644
                     "absolutePath": "/repo/First.kt",
                     "ideKind": "xcode",
                     "ideLabel": "Xcode",
-                    "ideHref": "xcode://open?file=/repo/First.kt&line=1",
+                    "ideHref": "",
+                    "ideAction": "copy",
+                    "ideCommand": "xed --line 1 '/repo/First.kt'",
                     "versions": {
                         "before": {"lines": ["class First"], "marks": marks},
                         "after": {"lines": ["class First"], "marks": marks},
@@ -1487,7 +1507,7 @@ index 1111111..2222222 100644
                     "absolutePath": "/repo/Second.kt",
                     "ideKind": "xcode",
                     "ideLabel": "Xcode",
-                    "ideHref": "xcode://open?file=/repo/Other.kt&line=2",
+                    "ideCommand": "xed --line 2 '/repo/Other.kt'",
                     "versions": {
                         "before": {"lines": ["class Second"], "marks": marks},
                         "after": {"lines": ["class Second"], "marks": marks},
@@ -1498,13 +1518,13 @@ index 1111111..2222222 100644
 
         errors = check_html_report.check_review_workspace_pack(pack, 1, "")
 
-        self.assertTrue(any("ideHref 与 absolutePath 不一致" in error for error in errors))
+        self.assertTrue(any("ideCommand 与 absolutePath 不一致" in error for error in errors))
 
-        pack["files"][1]["ideHref"] = "xcode://open?file=/repo/Second.kt&line=99"
+        pack["files"][1]["ideCommand"] = "xed --line 99 '/repo/Second.kt'"
         errors = check_html_report.check_review_workspace_pack(pack, 1, "")
 
-        self.assertTrue(any("ideHref 与 locationTitle 不一致" in error for error in errors))
-        self.assertTrue(any("ideHref 与 displayPath 不一致" in error for error in errors))
+        self.assertTrue(any("ideCommand 与 locationTitle 不一致" in error for error in errors))
+        self.assertTrue(any("ideCommand 与 displayPath 不一致" in error for error in errors))
 
     def test_review_workspace_checker_accepts_legacy_idea_href(self) -> None:
         marks = {"primary": [], "secondary": [], "focus": [], "context": [1]}

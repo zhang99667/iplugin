@@ -29,13 +29,32 @@
   }
 
   function ideHref(file) {
-    // 新 runtime 优先读取 ideHref，并兼容历史报告中的 ideaHref
-    return file?.ideHref || file?.ideaHref || "";
+    // 新 runtime 优先读取 ideHref，并兼容历史报告中的 ideaHref。
+    // 以 xcode 协议开头的旧链接没有系统处理程序，按无链接处理并改走复制命令。
+    const href = file?.ideHref || file?.ideaHref || "";
+    return href.startsWith("xcode://") ? "" : href;
+  }
+
+  function ideCommand(file) {
+    if (file?.ideCommand) return file.ideCommand;
+    // 历史报告只存了无效的 Xcode open 链接，现场还原成 xed 命令。
+    const legacy = file?.ideHref || "";
+    if (!legacy.startsWith("xcode://") || !file?.absolutePath) return "";
+    const line = new URL(legacy.replace(/^xcode:/, "http:")).searchParams.get("line");
+    return line ? `xed --line ${line} ${quoteShell(file.absolutePath)}` : `xed ${quoteShell(file.absolutePath)}`;
+  }
+
+  function quoteShell(value) {
+    return `'${String(value).replace(/'/g, "'\\''")}'`;
   }
 
   function ideLabel(file) {
     if (file?.ideLabel) return file.ideLabel;
-    return ideHref(file).startsWith("xcode://") ? "Xcode" : "IDEA";
+    return file?.ideKind === "xcode" || (file?.ideHref || "").startsWith("xcode://") ? "Xcode" : "IDEA";
+  }
+
+  function usesXcodeCopy(file) {
+    return Boolean(ideCommand(file)) && !ideHref(file);
   }
 
   function htmlToText(value) {
@@ -282,15 +301,25 @@
 
       const meta = createElement("div", "rw-meta");
       const href = ideHref(file);
-      const path = createElement(href ? "a" : "span", "path rw-path", file.displayPath || file.path);
-      path.title = file.locationTitle || file.absolutePath || file.path || "";
+      const command = ideCommand(file);
       if (href) {
-        path.classList.add("file-link");
-        // 有明确起始行时启用统一 IDE 定位组件；短标签与完整 title 均来自构建期校验数据。
-        if (href.includes("&line=")) path.classList.add("file-location");
-        path.href = href;
+        const link = createElement("a", "path rw-path file-link", file.displayPath || file.path);
+        link.title = file.locationTitle || file.absolutePath || file.path || "";
+        if (href.includes("&line=")) link.classList.add("file-location");
+        link.href = href;
+        meta.appendChild(link);
+      } else if (command) {
+        const button = createElement("button", "path rw-path file-location file-copy", file.displayPath || file.path);
+        button.type = "button";
+        button.title = file.locationTitle || file.absolutePath || file.path || "";
+        button.dataset.copyCommand = command;
+        button.addEventListener("click", () => this.copyCommand(command, "已复制 xed 命令"));
+        meta.appendChild(button);
+      } else {
+        const path = createElement("span", "path rw-path", file.displayPath || file.path || "");
+        path.title = file.locationTitle || file.absolutePath || file.path || "";
+        meta.appendChild(path);
       }
-      meta.appendChild(path);
 
       const status = file.status || {};
       const statusChip = createElement("span", `rw-status rw-tone-${status.tone || "neutral"}`, status.label || "未分类");
@@ -490,14 +519,32 @@
 
     updateIdeButton(file) {
       const href = ideHref(file);
+      const command = ideCommand(file);
       const label = ideLabel(file);
-      this.elements.ide.disabled = !href;
-      this.elements.ide.textContent = `${label} 打开`;
-      this.elements.ide.title = href ? `在 ${label} 中打开当前文件` : "当前文件没有绝对路径";
+      const copyMode = usesXcodeCopy(file);
+      this.elements.ide.disabled = copyMode ? !command : !href;
+      this.elements.ide.textContent = copyMode ? "复制 xed 命令" : `${label} 打开`;
+      this.elements.ide.title = copyMode
+        ? (command || "当前文件没有绝对路径")
+        : (href ? `在 ${label} 中打开当前文件` : "当前文件没有绝对路径");
+    }
+
+    async copyCommand(command, successMessage) {
+      try {
+        await copyText(command);
+        this.notify(successMessage);
+      } catch (_error) {
+        this.notify("复制失败，请从标题提示里手动复制");
+      }
     }
 
     openInIde() {
       const file = this.filesById.get(this.currentId);
+      const command = ideCommand(file);
+      if (usesXcodeCopy(file)) {
+        this.copyCommand(command, "已复制 xed 命令");
+        return;
+      }
       const href = ideHref(file);
       if (href) window.location.href = href;
     }

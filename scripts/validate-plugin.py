@@ -134,6 +134,8 @@ HTML_REPORT_REVIEW_WORKSPACE_ASSETS = {
         "data-review-workspace-root",
         'data-rw-role="ide"',
         "file?.ideHref || file?.ideaHref",
+        "ideCommand",
+        "复制 xed 命令",
         "openInIde",
         "rw-diff-only",
         "document.execCommand",
@@ -146,7 +148,8 @@ HTML_REPORT_REVIEW_WORKSPACE_ASSETS = {
         "@media print",
     ),
     SKILLS_DIR / "html-report" / "scripts" / "build_review_workspace.py": (
-        "build_ide_href",
+        "build_idea_href",
+        "build_xcode_command",
         "default_ide",
         '"ideKind": ide',
         "script_safe_json",

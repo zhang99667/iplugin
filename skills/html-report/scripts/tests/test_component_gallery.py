@@ -59,12 +59,14 @@ class ComponentGalleryTest(unittest.TestCase):
             self.assertIn('data-html-report-runtime="interactions"', html)
             self.assertIn("button.className = 'back-to-top'", html)
             self.assertIn("idea://open?file=/repo/demo/android/native/AndroidBridge.h", html)
-            self.assertIn("xcode://open?file=/repo/demo/ios/native/IOSBridge.h", html)
+            self.assertNotIn('href="xcode://', html)
+            self.assertNotIn('"ideHref":"xcode://', html)
+            self.assertIn("xed --line 42", html)
             self.assertIn('"ideKind":"xcode"', html)
-            self.assertIn('"ideHref":"xcode://open?file=/repo/demo/ios/shared/SharedReportBuilder.kt', html)
+            self.assertIn('"ideCommand":"xed --line 2 \'/repo/demo/ios/shared/SharedReportBuilder.kt\'"', html)
             self.assertNotIn('"ideaHref":"xcode://', html)
             self.assertIn('data-rw-role="ide"', html)
-            self.assertIn("`${label} 打开`", html)
+            self.assertIn("复制 xed 命令", html)
 
 
 if __name__ == "__main__":

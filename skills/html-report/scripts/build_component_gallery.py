@@ -101,7 +101,7 @@ def sample_workspace() -> str:
                     "id": "report-builder",
                     "filename": "SharedReportBuilder.kt",
                     "path": "ios/shared/SharedReportBuilder.kt",
-                    "display_path": "SharedReportBuilder.kt:2-3",
+                    "display_path": "SharedReportBuilder.kt:2",
                     "absolute_path": "/repo/demo/ios/shared/SharedReportBuilder.kt",
                     "ide_line": 2,
                     "group": "gallery",

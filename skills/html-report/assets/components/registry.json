@@ -28,11 +28,11 @@
     },
     "file-location": {
       "category": "navigation",
-      "description": "显示文件名和行范围、保留完整 IDE 跳转目标的路径 chip",
+      "description": "显示文件名和行范围；IDEA 保留跳转链接，Xcode 复制 xed 命令",
       "dependencies": ["base"],
       "styles": ["file-location/style.css"],
-      "scripts": [],
-      "detect": {"classes": ["file-location", "file-link"]}
+      "scripts": ["file-location/runtime.js"],
+      "detect": {"classes": ["file-location", "file-link", "file-copy"]}
     },
     "code-block": {
       "category": "content",

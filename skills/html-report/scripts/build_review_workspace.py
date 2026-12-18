@@ -116,10 +116,49 @@ def default_context(marks: dict[str, list[int]], line_count: int, radius: int = 
     return sorted(context)
 
 
-def build_ide_href(absolute_path: str, line: int | None, ide: str) -> str:
+def shell_quote(value: str) -> str:
+    """POSIX 单引号。路径里的单引号拆成 '"'"'，粘贴到 zsh 后仍是原路径。"""
+
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def build_xcode_command(absolute_path: str, line: int | None) -> str:
+    """生成可粘贴到终端的 xed 命令。
+
+    Xcode 没有注册能打开本地文件并定位行号的 URL scheme，浏览器里的
+    xcode://open 没有处理程序。xed --line 是本机唯一稳定入口。
+    """
+
     if not absolute_path:
         return ""
-    href = f"{ide}://open?file={quote(absolute_path, safe='/')}"
+    if line:
+        return f"xed --line {line} {shell_quote(absolute_path)}"
+    return f"xed {shell_quote(absolute_path)}"
+
+
+def build_ide_target(absolute_path: str, line: int | None, ide: str) -> dict[str, str]:
+    """按 IDE 生成定位动作。
+
+    IDEA 继续使用已注册的 idea://open。Xcode 只提供复制命令，不生成死链。
+    """
+
+    if ide == "xcode":
+        return {
+            "ideHref": "",
+            "ideAction": "copy" if absolute_path else "",
+            "ideCommand": build_xcode_command(absolute_path, line),
+        }
+    return {
+        "ideHref": build_idea_href(absolute_path, line),
+        "ideAction": "open" if absolute_path else "",
+        "ideCommand": "",
+    }
+
+
+def build_idea_href(absolute_path: str, line: int | None) -> str:
+    if not absolute_path:
+        return ""
+    href = f"idea://open?file={quote(absolute_path, safe='/')}"
     if line:
         href += f"&line={line}"
     return href
@@ -286,6 +325,7 @@ def build_file(
     location_title = absolute_path or path_text
     if line_suffix and not re.search(r":\d+(?:-\d+)?$", location_title):
         location_title += line_suffix.group(0)
+    ide_target = build_ide_target(absolute_path, focus_line, ide)
     return {
         "id": file_id,
         "filename": filename,
@@ -296,7 +336,9 @@ def build_file(
         "absolutePath": absolute_path,
         "ideKind": ide,
         "ideLabel": IDE_LABELS[ide],
-        "ideHref": build_ide_href(absolute_path, focus_line, ide),
+        "ideHref": ide_target["ideHref"],
+        "ideAction": ide_target["ideAction"],
+        "ideCommand": ide_target["ideCommand"],
         "group": optional_text(raw.get("group"), optional_text(raw.get("repo"))),
         "status": build_status(raw.get("status"), f"{label}.status"),
         "relation": optional_text(raw.get("relation"), "版本关系未标注"),
@@ -380,6 +422,28 @@ def script_safe_json(value: Any) -> str:
     return payload
 
 
+def render_location_markup(file: dict[str, Any], extra_class: str = "") -> str:
+    """渲染文件定位。IDEA 输出可点击链接，Xcode 输出复制 xed 命令的按钮。"""
+
+    classes = [item for item in ("file-location", extra_class) if item]
+    title = html.escape(file["locationTitle"], quote=True)
+    label = html.escape(file["displayPath"])
+    if file.get("ideAction") == "copy" and file.get("ideCommand"):
+        command = html.escape(file["ideCommand"], quote=True)
+        class_name = " ".join(classes + ["file-copy"])
+        # title 保留可读路径，复制内容放在 data-copy-command，避免提示里再套一层 shell 引号。
+        return (
+            f'<button class="{class_name}" type="button" data-copy-command="{command}" '
+            f'title="{title}">{label}</button>'
+        )
+    if file.get("ideHref"):
+        class_name = " ".join(classes + ["file-link"])
+        href = html.escape(file["ideHref"], quote=True)
+        return f'<a class="{class_name}" href="{href}" title="{title}">{label}</a>'
+    class_name = extra_class or "path"
+    return f'<span class="{class_name}" title="{title}">{label}</span>'
+
+
 def render_static_line(source_html: str, line_number: int, marks: dict[str, list[int]]) -> str:
     """为无 JavaScript 预览生成首文件源码行；runtime 启动后会替换这份静态快照。"""
 
@@ -404,9 +468,7 @@ def render_static_mount(config: dict[str, Any]) -> str:
 
     current = config["files"][0]
     status = current["status"]
-    path_tag = "a" if current["ideHref"] else "span"
-    href = f' href="{html.escape(current["ideHref"], quote=True)}"' if current["ideHref"] else ""
-    path_classes = "file-location file-link path rw-path" if "&line=" in current["ideHref"] else "path rw-path"
+    location = render_location_markup(current, extra_class="path rw-path")
     nav_items = []
     for index, file in enumerate(config["files"]):
         file_status = file["status"]
@@ -455,8 +517,7 @@ def render_static_mount(config: dict[str, Any]) -> str:
         '<div class="rw-overview">'
         '<div class="rw-overview-top"><div>'
         f'<h3>{html.escape(current["filename"])}</h3><div class="rw-meta">'
-        f'<{path_tag} class="{path_classes}"{href} title="{html.escape(current["locationTitle"], quote=True)}">'
-        f'{html.escape(current["displayPath"])}</{path_tag}>'
+        f'{location}'
         f'<span class="rw-status rw-tone-{html.escape(status["tone"], quote=True)}">{html.escape(status["label"])}</span>'
         f'<span class="rw-relation">{html.escape(current["relation"])}</span>'
         "</div></div>"
