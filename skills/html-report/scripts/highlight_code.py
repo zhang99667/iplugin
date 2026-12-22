@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 
@@ -1314,9 +1315,11 @@ def diff_display_path(source: str) -> str:
     return "未识别文件"
 
 
-def render_diff_viewer_block(source: str) -> str:
-    """把单个文件的 unified diff 渲染成静态 HTML 卡片。"""
+def render_diff_viewer_block(source: str, explanations: Iterator[str]) -> str:
+    """一个文件一张卡，逐段消费整份 patch 共享的说明，避免跨文件错位。"""
 
+    display_path = diff_display_path(source)
+    parts: list[tuple[str, list[str]]] = []
     rows: list[str] = []
     old_line: int | None = None
     new_line: int | None = None
@@ -1325,6 +1328,13 @@ def render_diff_viewer_block(source: str) -> str:
     for line in source.splitlines():
         hunk = HUNK_RE.match(line)
         if hunk:
+            explanation = next(explanations, "").strip()
+            if not explanation:
+                raise ValueError(f"{display_path} 的 {line} 缺少改动说明，请按 @@ 顺序逐段提供 --explain")
+            # 第一段保留文件头，后续段落独立滚动、折叠。说明在滚动区域外始终可见。
+            if parts:
+                rows = []
+            parts.append((explanation, rows))
             old_line = int(hunk.group(1))
             new_line = int(hunk.group(2))
             rows.append(render_diff_note("diff-hunk", line))
@@ -1370,34 +1380,39 @@ def render_diff_viewer_block(source: str) -> str:
 
         rows.append(render_diff_note("diff-meta", line))
 
-    if not rows:
-        rows.append(render_diff_note("diff-meta", ""))
-
-    display_path = diff_display_path(source)
-
+    if not parts:
+        raise ValueError(f"{display_path} 没有可展示的 @@ 变更段")
+    sections = []
+    for explanation, lines in parts:
+        sections.append(
+            '<details class="diff-part" open>\n'
+            f'  <summary class="diff-explanation">{html.escape(explanation)}</summary>\n'
+            '  <div class="diff-scroll">\n'
+            '  <table class="diff-table" aria-label="代码差异，左列为旧行号，右列为新行号">\n'
+            "    <tbody>\n" + "\n".join(lines) + "\n    </tbody>\n"
+            "  </table>\n"
+            "  </div>\n"
+            "</details>\n"
+        )
     return (
         '<section class="diff-card diff-viewer">\n'
         '  <div class="diff-header">\n'
-        '    <span class="change-chip change-mod">代码差异</span>\n'
+        '    <span class="tag tag-info">Diff</span>\n'
         f'    <span class="diff-file" title="{html.escape(display_path, quote=True)}">{html.escape(display_path)}</span>\n'
-        '    <span class="muted">统一 diff · old/new 行号</span>\n'
         "  </div>\n"
-        '  <div class="diff-scroll">\n'
-        '  <table class="diff-table" aria-label="代码差异">\n'
-        "    <tbody>\n"
-        + "\n".join(rows)
-        + "\n"
-        "    </tbody>\n"
-        "  </table>\n"
-        "  </div>\n"
-        "</section>"
+        + "".join(sections)
+        + "</section>"
     )
 
 
-def render_diff_viewer(source: str) -> str:
-    """渲染 unified diff；多文件 patch 自动输出每文件一个独立卡片。"""
+def render_diff_viewer(source: str, explanations: list[str]) -> str:
+    """生成完整片段后再输出，多余的说明也可能意味着顺序有误。"""
 
-    return "\n\n".join(render_diff_viewer_block(block) for block in split_unified_diff_files(source))
+    notes = iter(explanations)
+    cards = [render_diff_viewer_block(block, notes) for block in split_unified_diff_files(source)]
+    if next(notes, None) is not None:
+        raise ValueError("--explain 数量超过 @@ 变更段数量，请检查改动说明的顺序")
+    return "\n\n".join(cards)
 
 
 XML_TOKEN_RE = re.compile(r"<!--[\s\S]*?-->|<[^>]+>")
@@ -1490,10 +1505,11 @@ def highlight_pygments(source: str, lang: str) -> str:
     from pygments.lexers import get_lexer_by_name
     from pygments.util import ClassNotFound
 
+    # 高亮前不能移除首尾空行，否则 --focus 的片段行号会错位。
     try:
-        lexer = get_lexer_by_name(lexer_name)
+        lexer = get_lexer_by_name(lexer_name, stripnl=False, ensurenl=False)
     except ClassNotFound:
-        lexer = get_lexer_by_name("text")
+        lexer = get_lexer_by_name("text", stripnl=False, ensurenl=False)
 
     formatter = HtmlFormatter(nowrap=True, noclasses=True, style="monokai")
     return pygments_highlight(source, lexer, formatter)
@@ -1509,7 +1525,7 @@ def highlight_pygmentize(source: str, lexer_name: str) -> str:
         "-l",
         lexer_name,
         "-O",
-        "nowrap=True,noclasses=True,style=monokai",
+        "nowrap=True,noclasses=True,style=monokai,stripnl=False,ensurenl=False",
     ]
     try:
         result = subprocess.run(command, input=source, text=True, capture_output=True, check=True)
@@ -1537,16 +1553,51 @@ def select_engine(requested: str, lang: str, mode: str) -> str:
 
 
 def highlight_with_engine(source: str, lang: str, engine: str) -> str:
+    """保留原片段行数和结尾，确保重点行定位与复制使用同一份源码。"""
     if engine == "pygments":
-        return highlight_pygments(source, lang)
+        highlighted = highlight_pygments(source, lang)
+        # HTML 格式化器会给无换行的末行额外补一个换行符。
+        return highlighted if source.endswith("\n") else highlighted.removesuffix("\n")
     return highlight(source, lang)
 
 
-def render_code_wrap(source: str, lang: str, copy_button: bool = True, engine: str = "builtin") -> str:
+def mark_focus_lines(highlighted: str, focus: str) -> str:
+    """在高亮后标出片段内的重点行。行号交给 CSS，源码文本只保留原有换行。"""
+
+    # 先完整解析多行注释和字符串，再在换行处闭合并重开 token，避免标签跨行交错。
+    def split_token(match: re.Match[str]) -> str:
+        opening, text = match.groups()
+        return "\n".join(f"{opening}{line}</span>" for line in text.split("\n"))
+
+    balanced = re.sub(r"(<span [^>]+>)([^<]*\n[^<]*)</span>", split_token, highlighted)
+    lines = balanced.splitlines(keepends=True)
+    selected: set[int] = set()
+    for item in focus.split(","):
+        match = re.fullmatch(r"(\d+)(?:-(\d+))?", item.strip())
+        if not match:
+            raise ValueError("--focus 应使用片段行号，如 2,4-6")
+        start, end = int(match[1]), int(match[2] or match[1])
+        if not 1 <= start <= end <= len(lines):
+            raise ValueError(f"--focus {item} 超出片段行号范围 1-{len(lines)} 或顺序有误")
+        selected.update(range(start, end + 1))
+
+    result = []
+    for number, line in enumerate(lines, 1):
+        content = line.rstrip("\r\n")
+        classes = "code-line is-focus" if number in selected else "code-line"
+        result.append(f'<span class="{classes}" data-line="{number}">{content}</span>' + line[len(content):])
+    return "".join(result)
+
+
+def render_code_wrap(
+    source: str, lang: str, copy_button: bool = True, engine: str = "builtin", focus: str | None = None
+) -> str:
     """输出可直接嵌入报告正文的 .code-wrap 片段。"""
 
     normalized_lang = normalize_lang(lang)
     highlighted = highlight_with_engine(source, normalized_lang, engine)
+    if focus is not None:
+        highlighted = mark_focus_lines(highlighted, focus)
     label = html.escape(language_label(normalized_lang))
     copy_marker = "" if copy_button else ' data-copy="false"'
     button = (
@@ -1572,6 +1623,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--list-langs", action="store_true", help="输出当前支持语言和别名的 JSON 注册表。")
     parser.add_argument("--mode", choices=["code", "diff-viewer"], default="code", help="输出模式；diff-viewer 用于带 old/new 行号的差异视图。")
     parser.add_argument("--diff-view", action="store_true", help="等同于 --mode diff-viewer，仅支持 --lang diff。")
+    parser.add_argument("--explain", action="append", default=[], help="每个 @@ 按出现顺序传一次，解释行为变化。")
+    parser.add_argument("--focus", help="普通代码块的重点行，从片段第一行开始计数，如 2,4-6。")
     parser.add_argument("--engine", choices=["builtin", "auto", "pygments"], default="builtin", help="高亮引擎：builtin 为零依赖默认值；auto/pygments 可使用本机 Pygments 预渲染。")
     parser.add_argument("--no-copy", action="store_true", help="不生成复制按钮。")
     args = parser.parse_args()
@@ -1590,13 +1643,18 @@ def main() -> None:
     lang = normalize_lang(args.lang)
     source = read_source(args.input)
     mode = "diff-viewer" if args.diff_view else args.mode
-    if mode == "diff-viewer":
-        if lang != "diff":
-            raise SystemExit("--mode diff-viewer 只支持 --lang diff")
-        sys.stdout.write(render_diff_viewer(source))
-    else:
-        engine = select_engine(args.engine, lang, mode)
-        sys.stdout.write(render_code_wrap(source, lang, copy_button=not args.no_copy, engine=engine))
+    try:
+        if mode == "diff-viewer":
+            if lang != "diff" or args.focus is not None:
+                raise ValueError("Diff 视图只支持 --lang diff，重点由增删行标记，请移除 --focus")
+            sys.stdout.write(render_diff_viewer(source, args.explain))
+        else:
+            if args.explain or lang == "diff":
+                raise ValueError("真实 Diff 请用 --lang diff --diff-view，按 @@ 顺序逐段提供 --explain")
+            engine = select_engine(args.engine, lang, mode)
+            sys.stdout.write(render_code_wrap(source, lang, copy_button=not args.no_copy, engine=engine, focus=args.focus))
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     if source and not source.endswith("\n"):
         sys.stdout.write("\n")
 

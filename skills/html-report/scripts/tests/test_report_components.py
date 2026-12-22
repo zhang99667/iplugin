@@ -15,6 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILL_DIR = ROOT / "skills" / "html-report"
+REVIEW_NOTES = ["空数据先写入错误态，随后仍执行成功分支。", "网络错误分支新增回调，原有回调仍会执行。"]
+CHECK_NOTES = ["识别原始补丁的文件头。", "发现普通代码块混入补丁时给出校验错误。"]
 
 
 def load_module(name: str, path: Path):
@@ -782,7 +784,7 @@ index 1111111..2222222 100644
  export struct Demo {
 +  @State count: number = 0
 """
-        diff = highlight_code.render_diff_viewer(patch)
+        diff = highlight_code.render_diff_viewer(patch, ["更改组件状态默认值。"])
         self.assertIn('class="diff-code language-ets"', diff)
         self.assertIn('<span class="tok-key">@State</span>', diff)
         self.assertIn('<span class="tok-key">number</span>', diff)
@@ -854,21 +856,69 @@ index 1111111..2222222 100644
     def test_multi_file_diff_is_split_into_independent_cards(self) -> None:
         source = (SKILL_DIR / "evals" / "fixtures" / "code_review_patch.diff").read_text(encoding="utf-8")
 
-        rendered = highlight_code.render_diff_viewer(source)
+        rendered = highlight_code.render_diff_viewer(source, REVIEW_NOTES)
         cards = check_html_report.DIFF_VIEWER_RE.findall(rendered)
 
         self.assertEqual(2, len(cards))
         self.assertIn("FeedDetailViewModel.kt", cards[0])
         self.assertIn("FeedBridge.m", cards[1])
         self.assertTrue(all(card.count("diff --git ") == 1 for card in cards))
+        for card, explanation in zip(cards, REVIEW_NOTES):
+            self.assertIn(explanation, card)
+            self.assertEqual(1, card.count('class="diff-explanation"'))
 
     def test_single_file_diff_keeps_one_card(self) -> None:
         source = (SKILL_DIR / "evals" / "fixtures" / "focused_diff_patch.diff").read_text(encoding="utf-8")
 
-        rendered = highlight_code.render_diff_viewer(source)
+        rendered = highlight_code.render_diff_viewer(source, CHECK_NOTES)
 
         self.assertEqual(1, len(check_html_report.DIFF_VIEWER_RE.findall(rendered)))
         self.assertIn('<span class="diff-file"', rendered)
+        parts = check_html_report.DIFF_PART_RE.findall(rendered)
+        self.assertEqual(2, len(parts))
+        for part, note in zip(parts, CHECK_NOTES):
+            self.assertIn(f'<summary class="diff-explanation">{note}</summary>', part)
+            self.assertEqual(1, part.count('class="diff-line diff-hunk"'))
+
+    def test_diff_requires_visible_explanations_for_each_hunk(self) -> None:
+        """生成和最终校验都要拦住空说明，折叠原始代码时仍可读到改动。"""
+        source = (SKILL_DIR / "evals/fixtures/focused_diff_patch.diff").read_text(encoding="utf-8")
+        for notes in ([], ["只有一段"], ["第一段", " "], CHECK_NOTES + ["多余"]):
+            with self.subTest(notes=notes), self.assertRaisesRegex(ValueError, "--explain"):
+                highlight_code.render_diff_viewer(source, notes)
+        body = highlight_code.render_diff_viewer(source, ["识别 <patch> & 头部", CHECK_NOTES[1]])
+        self.assertIn("识别 &lt;patch&gt; &amp; 头部", body)
+        self.assertNotIn("统一 diff · old/new 行号", body)
+        for broken in (
+            body.replace(CHECK_NOTES[1], " "),
+            body.replace("diff-explanation", "removed", 1),
+            body.replace('class="diff-part"', 'class="removed"', 1),
+            f"<details><summary>查看代码</summary>{body}</details>",
+        ):
+            assembled, _ = assemble_report.assemble_html(self.report_html("", broken))
+            self.assertTrue(any("说明" in error for error in self.validate_html(assembled)))
+
+    def test_focus_preserves_source_and_multiline_tokens(self) -> None:
+        """重点行需要兼顾高亮、复制与原始换行，不能破坏跨行的注释。"""
+        source = "/* <标题>\n   注释 */\n\nconst x = 1;\n"
+        body = highlight_code.render_code_wrap(source, "js", focus="1-2,4")
+        code = body.split('<code class="language-js">')[1].split("</code>")[0]
+        self.assertEqual(source, check_html_report.fragment_text(code))
+        self.assertEqual(3, body.count("code-line is-focus"))
+        for line in code.splitlines():
+            self.assertEqual(line.count("<span"), line.count("</span>"))
+        for invalid in ("0", "3-1", "5", "x", "1,"):
+            with self.subTest(focus=invalid), self.assertRaisesRegex(ValueError, "--focus"):
+                highlight_code.render_code_wrap(source, "js", focus=invalid)
+
+    @unittest.skipUnless(highlight_code.can_use_pygments(), "本机未安装可选的 Pygments")
+    def test_pygments_keeps_focus_line_numbers_and_trailing_newlines(self) -> None:
+        """首行为空时，高亮位置仍按原文计数，复制保留原文末尾换行。"""
+        for source in ("\n\nx = 3", "\n\nx = 3\n\n"):
+            body = highlight_code.render_code_wrap(source, "python", engine="pygments", focus="3")
+            code = body.split('<code class="language-python">')[1].split("</code>")[0]
+            self.assertEqual(source, check_html_report.fragment_text(code))
+            self.assertIn('class="code-line is-focus" data-line="3"', code)
 
     def test_non_git_multi_file_diff_is_also_split(self) -> None:
         source = """--- a/One.kt
@@ -883,7 +933,7 @@ index 1111111..2222222 100644
 +val two = 2
 """
 
-        rendered = highlight_code.render_diff_viewer(source)
+        rendered = highlight_code.render_diff_viewer(source, ["one 改为 2", "two 改为 2"])
 
         self.assertEqual(2, len(check_html_report.DIFF_VIEWER_RE.findall(rendered)))
         self.assertIn("One.kt", rendered)
@@ -891,8 +941,8 @@ index 1111111..2222222 100644
 
     def test_generated_multi_file_diff_passes_full_validation(self) -> None:
         source = (SKILL_DIR / "evals" / "fixtures" / "code_review_patch.diff").read_text(encoding="utf-8")
-        css = self.component_css("base", "code-block", "diff-viewer")
-        html = self.report_html(css, highlight_code.render_diff_viewer(source))
+        css = self.component_css("base", "tag", "code-block", "diff-viewer")
+        html = self.report_html(css, highlight_code.render_diff_viewer(source, REVIEW_NOTES))
 
         self.assertEqual([], self.validate_html(html))
 
@@ -927,7 +977,7 @@ index 1111111..2222222 100644
 
         source = (SKILL_DIR / "evals" / "fixtures" / "focused_diff_patch.diff").read_text(encoding="utf-8")
         css = self.component_css("base", "code-block", "diff-viewer")
-        body = highlight_code.render_diff_viewer(source)
+        body = highlight_code.render_diff_viewer(source, CHECK_NOTES)
         wide_css = css.replace(
             ".diff-viewer .diff-num {\n  width: 1%;\n  min-width: 0;",
             ".diff-viewer .diff-num {\n  width: 1%;\n  min-width: 40px;",
@@ -951,7 +1001,7 @@ index 1111111..2222222 100644
     def test_validator_rejects_multi_file_diff_in_one_card(self) -> None:
         source = (SKILL_DIR / "evals" / "fixtures" / "code_review_patch.diff").read_text(encoding="utf-8")
         css = self.component_css("base", "code-block", "diff-viewer")
-        html = self.report_html(css, highlight_code.render_diff_viewer_block(source))
+        html = self.report_html(css, highlight_code.render_diff_viewer_block(source, iter(REVIEW_NOTES)))
 
         errors = self.validate_html(html)
 
@@ -963,11 +1013,11 @@ index 1111111..2222222 100644
 
         self.assertEqual([], self.validate_html(html))
 
-    def test_base_tag_has_default_contrast_and_print_fallback(self) -> None:
-        css = self.component_css("base")
+    def test_tag_has_default_contrast_and_print_fallback(self) -> None:
+        css = self.component_css("base", "tag")
         html = self.report_html(css, '<p><span class="tag">推荐方案</span> 使用已曝光内容</p>')
 
-        self.assertTrue(check_html_report.css_rule_has(css, (".tag",), ("background: #475569", "color: #ffffff")))
+        self.assertTrue(check_html_report.css_rule_has(css, (".tag",), ("background: var(--subtle)", "color: var(--text)")))
         self.assertTrue(
             check_html_report.css_rule_has(
                 css,
@@ -1012,7 +1062,8 @@ index 1111111..2222222 100644
         body = (
             '<div class="table-wrap"><table><tr><th>项目</th></tr><tr><td>通过</td></tr></table></div>'
             + highlight_code.render_diff_viewer(
-                (SKILL_DIR / "evals" / "fixtures" / "focused_diff_patch.diff").read_text(encoding="utf-8")
+                (SKILL_DIR / "evals" / "fixtures" / "focused_diff_patch.diff").read_text(encoding="utf-8"),
+                CHECK_NOTES,
             )
         )
         source = self.report_html("", body)
@@ -1023,11 +1074,39 @@ index 1111111..2222222 100644
         self.assertEqual(first, second)
         self.assertEqual(components, second_components)
         self.assertEqual(
-            ["base", "interactions", "table", "code-block", "diff-viewer"],
+            ["base", "interactions", "tag", "table", "code-block", "diff-viewer"],
             components,
         )
         self.assertEqual(1, first.count('data-html-report-runtime="code-block"'))
         self.assertEqual([], self.validate_html(first))
+
+    def test_optional_patterns_preserve_page_design(self) -> None:
+        """独立页面可以自定义标题和版心，新增组件只在用到时装配。"""
+        css = "main { max-width: 50rem; } h2 { color: tomato; }"
+        body = """<ol class="steps"><li><aside class="callout callout-tip"><strong>提示</strong>
+        <span class="tag tag-success">通过</span></aside></li></ol>
+        <div class="before-after"><div>修改前</div><div>修改后</div></div>"""
+        page, names = assemble_report.assemble_html(self.report_html(css, body))
+        self.assertEqual(["base", "interactions", "tag", "callout", "steps", "before-after"], names)
+        self.assertIn(css, page)
+        self.assertNotIn(".doc-header", page)
+        self.assertEqual([], self.validate_html(page))
+        self.assertEqual((page, names), assemble_report.assemble_html(page))
+        for name in ("callout", "steps", "tag", "before-after"):
+            broken = page.replace(f"/* html-report component: {name} */", "")
+            self.assertTrue(any("缺少对应资产" in error for error in self.validate_html(broken)))
+
+    def test_custom_layout_cannot_replace_standard_component_styles(self) -> None:
+        """独立的排版类和注释不算覆盖，针对组件内部的页面 CSS 必须被发现。"""
+        body = '<span class="tag">已验证</span>'
+        css = "/* .tag 由组件提供 */ .tag-list { display: flex; } .post-tag { color: navy; }"
+        page, _ = assemble_report.assemble_html(self.report_html(css, body))
+        self.assertEqual([], self.validate_html(page))
+        for selector in (".post .tag", "main .diff-code", ".table-wrap td", ".code-wrap pre"):
+            page, _ = assemble_report.assemble_html(self.report_html(
+                f"@media screen {{ {selector} {{ color: red !important; }} }}", body
+            ))
+            self.assertTrue(any("覆盖了标准组件" in error for error in self.validate_html(page)))
 
     def test_registry_resolves_every_component_asset(self) -> None:
         registry = assemble_report.load_registry()

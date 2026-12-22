@@ -1,0 +1,30 @@
+/* 编号与连线只属于直接子项，步骤中的列表、代码、表格仍沿用各自的排版。 */
+ol.steps { list-style: none; padding: 0; counter-reset: step; }
+ol.steps > li {
+  position: relative;
+  padding: 0 0 1.25rem 2.6rem;
+  margin: 0;
+  counter-increment: step;
+  min-width: 0;
+}
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font: 650 14px var(--mono);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  border-radius: 50%;
+}
+ol.steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 2rem auto .25rem .875rem;
+  border-left: 1px solid var(--border);
+}
+ol.steps > li:last-child { padding-bottom: 0; }
+ol.steps > li > p { margin: .25em 0; }

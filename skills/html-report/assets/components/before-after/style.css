@@ -1,0 +1,17 @@
+/* 列宽取决于实际容器，嵌在步骤或分屏里也能自动退回单列。 */
+.before-after {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0;
+}
+.before-after > * {
+  min-width: 0;
+  margin: 0;
+  padding-top: .7rem;
+  border-top: 2px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.before-after > :last-child { border-color: var(--accent); }
+.before-after > * > :first-child { margin-top: 0; }
+.before-after > * > :last-child { margin-bottom: 0; }

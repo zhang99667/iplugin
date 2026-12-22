@@ -1,0 +1,32 @@
+/* 普通标签附带语义文字，只有优先级使用实心色，避免一行内多个状态争夺注意力。 */
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--subtle);
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.tag.p0 { color: #fff; background: #bd2236; }
+.tag.p1 { color: #fff; background: #ae490d; }
+.tag.p2 { color: #fff; background: #245fbc; }
+.tag-info { color: var(--info); }
+.tag-success { color: var(--positive); }
+.tag-warning { color: var(--warning); }
+.tag-danger { color: var(--negative); }
+.tag:is(.tag-info, .tag-success, .tag-warning, .tag-danger) {
+  background: color-mix(in srgb, currentColor 11%, var(--card));
+}
+@media print {
+  /* 黑白打印可能忽略背景，实心优先级也要保留可读文字。 */
+  .tag, .tag:is(.p0, .p1, .p2) {
+    background: #f3f4f6;
+    color: #111827;
+    border: 1px solid #d1d5db;
+  }
+}

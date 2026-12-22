@@ -4,7 +4,7 @@
   "components": {
     "base": {
       "category": "core",
-      "description": "页面、抬头、基础卡片、路径和打印兜底",
+      "description": "低优先级排版、明暗色、行内代码和打印",
       "dependencies": [],
       "styles": ["base/style.css"],
       "scripts": [],
@@ -17,6 +17,38 @@
       "styles": ["interactions/style.css"],
       "scripts": ["interactions/runtime.js"],
       "detect": {}
+    },
+    "tag": {
+      "category": "content",
+      "description": "优先级、状态、变更、属性和判断胶囊",
+      "dependencies": ["base"],
+      "styles": ["tag/style.css"],
+      "scripts": [],
+      "detect": {"classes": ["tag"]}
+    },
+    "callout": {
+      "category": "content",
+      "description": "信息、建议、警告、危险和成功提示",
+      "dependencies": ["base"],
+      "styles": ["callout/style.css"],
+      "scripts": [],
+      "detect": {"classes": ["callout"]}
+    },
+    "steps": {
+      "category": "pattern",
+      "description": "可嵌入其他组件的有序步骤",
+      "dependencies": ["base"],
+      "styles": ["steps/style.css"],
+      "scripts": [],
+      "detect": {"classes": ["steps"]}
+    },
+    "before-after": {
+      "category": "pattern",
+      "description": "修改前后双栏，窄屏按原顺序排列",
+      "dependencies": ["base"],
+      "styles": ["before-after/style.css"],
+      "scripts": [],
+      "detect": {"classes": ["before-after"]}
     },
     "table": {
       "category": "content",
@@ -32,7 +64,7 @@
       "dependencies": ["base"],
       "styles": ["file-location/style.css"],
       "scripts": ["file-location/runtime.js"],
-      "detect": {"classes": ["file-location", "file-link", "file-copy"]}
+      "detect": {"classes": ["file-location", "file-link", "file-copy", "path"]}
     },
     "code-block": {
       "category": "content",
@@ -44,8 +76,8 @@
     },
     "diff-viewer": {
       "category": "pattern",
-      "description": "按文件拆分的 unified diff 复合组件",
-      "dependencies": ["code-block"],
+      "description": "按文件拆分、逐段解释的 unified diff",
+      "dependencies": ["code-block", "tag"],
       "styles": ["diff-viewer/style.css"],
       "scripts": [],
       "detect": {"classes": ["diff-viewer"]}
@@ -100,7 +132,7 @@
     },
     "review-workspace": {
       "category": "pattern",
-      "description": "多文件、两到三版本完整源码审阅台",
+      "description": "多文件、两到四版本完整源码审阅台",
       "dependencies": ["base", "interactions", "file-location", "code-block"],
       "styles": ["../review-workspace/workspace.css"],
       "scripts": [],

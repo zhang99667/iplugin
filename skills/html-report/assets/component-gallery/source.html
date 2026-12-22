@@ -3,19 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HTML Report Component Gallery</title>
+  <title>iPlugin · HTML 报告组件</title>
   <style>
+    /* 标题和版心仅用于本展示页，组件不依赖这些选择器。 */
+    .gallery-heading { padding: 10px 0 26px; border-bottom: 2px solid var(--text); }
+    .gallery-heading h1 { margin: 18px 0 8px; font-size: 34px; font-weight: 750; }
+    .gallery-heading p { margin: 0; color: var(--muted); }
+    .gallery-bar { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .gallery-bar b { font: 600 14px var(--mono); color: var(--accent); }
+    .gallery-bar label:not([hidden]) { display: flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+    .gallery-bar input { appearance: none; width: 32px; height: 18px; border-radius: 12px;
+      background: var(--muted); padding: 3px; margin: 0; cursor: pointer; }
+    .gallery-bar input::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--card); }
+    .gallery-bar input:checked { background: var(--accent); }
+    .gallery-bar input:checked::before { transform: translateX(14px); }
     .gallery-section {
-      padding: 6px 0 28px;
-      border-bottom: 1px solid #dbe3ef;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--border);
     }
     .gallery-section:last-child { border-bottom: 0; }
+    .gallery-section > h2 { font-size: 22px; margin: 0 0 18px; }
+    .gallery-section > h2 small { margin-right: 12px; color: var(--accent); font: 600 14px var(--mono); }
     .gallery-label {
-      margin: 0 0 8px;
-      color: #64748b;
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
+      margin: 20px 0 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
     }
     .gallery-states {
       display: grid;
@@ -26,7 +39,8 @@
       min-width: 0;
       padding: 12px 0;
     }
-    .gallery-state h3 { font-size: 15px; }
+    .gallery-state h3 { font-size: 15px; margin: 10px 0 6px; }
+    .gallery-state p { margin: 0; font-size: 14px; }
     .gallery-inline {
       display: flex;
       flex-wrap: wrap;
@@ -35,9 +49,12 @@
     }
     @media (max-width: 720px) {
       .gallery-states { grid-template-columns: 1fr; }
+      .gallery-heading h1 { font-size: 26px; }
+      .gallery-section { padding: 24px 0; }
+      .gallery-state { padding: 0; }
     }
     @media print {
-      .gallery-section { break-inside: avoid; }
+      .gallery-bar label:not([hidden]) { display: none; }
     }
   </style>
 </head>
@@ -45,68 +62,102 @@
   <div class="layout-with-toc">
     <nav class="toc" aria-label="目录">
       <div class="toc-header">
-        <p class="toc-title">目录</p>
+        <p class="toc-title">组件索引</p>
         <button class="toc-toggle" type="button" aria-expanded="true" aria-label="收起目录" title="收起目录">
           <span class="toc-toggle-icon" aria-hidden="true">‹</span>
         </button>
       </div>
-      <a href="#overview">Overview</a>
-      <a href="#base">Base / Interactions</a>
-      <a href="#navigation">File Location</a>
-      <a href="#tables">Tables</a>
-      <a href="#code">Code / Diff</a>
-      <a href="#media">Media / Lightbox</a>
-      <a href="#diagram">Diagram</a>
-      <a href="#tabs">Tabs</a>
-      <a href="#workspace">Review Workspace</a>
+      <a href="#base">01　胶囊与行内代码</a>
+      <a href="#code">02　代码重点行</a>
+      <a href="#diff">03　逐段解释 Diff</a>
+      <a href="#callouts">04　提示块</a>
+      <a href="#patterns">05　步骤与前后对比</a>
+      <a href="#navigation">06　源码定位</a>
+      <a href="#tables">07　表格与排序</a>
+      <a href="#media">08　图片与灯箱</a>
+      <a href="#diagram">09　技术图</a>
+      <a href="#tabs">10　标签页</a>
+      <a href="#workspace">11　多版本审阅台</a>
     </nav>
 
     <main>
-      <header class="doc-header" id="overview">
-        <h1>HTML Report Component Gallery</h1>
-        <p class="doc-subtitle">标准状态 · 长内容 · 空状态 · 交互态</p>
-        <div class="doc-meta">
-          <span class="doc-chip">13 registered components</span>
-          <span class="doc-chip">annotation mode</span>
-          <span class="doc-chip">single file</span>
+      <header class="gallery-heading" id="overview">
+        <div class="gallery-bar">
+          <b>iPlugin / html-report</b>
+          <label hidden id="theme-control"><input type="checkbox" role="switch" id="dark-mode">深色</label>
         </div>
+        <h1>HTML 报告组件</h1>
+        <p>{{COMPONENT_COUNT}} 个注册组件 · 离线批注 · 单文件预览</p>
       </header>
 
       <section class="gallery-section" id="base">
-        <h2>Base / Interactions</h2>
-        <p class="gallery-label">Default</p>
-        <div class="summary">
-          <h3>结论摘要</h3>
-          <p>报告基础层提供正文、标题、状态标签、卡片和打印回退。</p>
-          <div class="meta">
-            <span class="tag">默认</span>
-            <span class="tag p0">P0</span>
-            <span class="tag p1">P1</span>
-            <span class="tag p2">P2</span>
-          </div>
+        <h2><small>01</small>胶囊与行内代码</h2>
+        <div class="gallery-inline">
+          <span class="tag p0">P0</span><span class="tag p1">P1</span><span class="tag p2">P2</span>
+          <span class="tag tag-success">已验证</span><span class="tag tag-info">进行中</span>
+          <span class="tag tag-warning">待验证</span><span class="tag tag-danger">已废弃</span>
+          <span class="tag">Android</span><span class="tag">iOS</span>
         </div>
         <div class="gallery-states">
           <div class="gallery-state">
-            <h3>Inline code</h3>
-            <p>运行 <code>check_html_report.py</code> 后归档结果。</p>
+            <h3>变更类型</h3>
+            <div class="gallery-inline">
+              <span class="tag tag-success">新增</span><span class="tag tag-warning">修改</span>
+              <span class="tag tag-danger">删除</span><span class="tag">拟修改</span>
+            </div>
           </div>
           <div class="gallery-state">
-            <h3>Long content</h3>
-            <p><code>extremely_long_configuration_key_that_must_wrap_without_breaking_the_report_viewport</code></p>
+            <h3>方案判断</h3>
+            <div class="gallery-inline">
+              <span class="tag tag-success">推荐</span><span class="tag">可选</span>
+              <span class="tag tag-danger">不推荐</span>
+            </div>
           </div>
           <div class="gallery-state">
-            <h3>Empty</h3>
-            <p class="muted">暂无补充信息。</p>
+            <h3>行内代码</h3>
+            <p>归档前运行 <code>check_html_report.py</code>。</p>
           </div>
         </div>
-        <details>
-          <summary>折叠详情</summary>
-          <div class="details-body">原生 details 在 JavaScript 不可用时仍可展开。</div>
-        </details>
+      </section>
+
+      <section class="gallery-section" id="code">
+        <h2><small>02</small>代码重点行</h2>
+        <p>第 8 至 9 行把组件装配进正文，最终写入的是可以独立打开的 HTML。</p>
+        {{CODE_BLOCK}}
+      </section>
+
+      <section class="gallery-section" id="diff">
+        <h2><small>03</small>逐段解释 Diff</h2>
+        {{DIFF_VIEWER}}
+      </section>
+
+      <section class="gallery-section" id="callouts">
+        <h2><small>04</small>提示块</h2>
+        <aside class="callout"><strong>说明</strong><p>报告的代码高亮在生成时完成。</p></aside>
+        <aside class="callout callout-tip"><strong>建议</strong><p>展示排查日志时，只保留能判断问题的上下文。</p></aside>
+        <aside class="callout callout-warning"><strong>注意</strong><p>分享录屏时，附上报告同目录的证据文件夹。</p></aside>
+        <aside class="callout callout-danger"><strong>风险</strong><p>直接覆盖原报告会丢失尚未交接的批注。</p></aside>
+        <aside class="callout callout-success"><strong>通过</strong><p>两份源码快照的文件和行号均已匹配。</p></aside>
+      </section>
+
+      <section class="gallery-section" id="patterns">
+        <h2><small>05</small>步骤与前后对比</h2>
+        <ol class="steps">
+          <li><strong>读取正文</strong><p>识别表格、代码和图片的标记。</p></li>
+          <li><strong>装配组件</strong>
+            <div class="before-after">
+              <div><strong>装配前</strong><p>原始表格只有行和列，宽表可能撑出手机屏幕。</p></div>
+              <div><strong>装配后</strong><p>宽表在自身区域滚动，正文仍按屏幕宽度换行。</p></div>
+            </div>
+          </li>
+          <li><strong>检查交付文件</strong>
+            <details><summary>检查事项</summary><div class="details-body">离线资源、代码高亮、说明文字和可点击的文件位置。</div></details>
+          </li>
+        </ol>
       </section>
 
       <section class="gallery-section" id="navigation">
-        <h2>File Location</h2>
+        <h2><small>06</small>源码定位</h2>
         <div class="gallery-inline">
           <a class="file-location file-link"
              href="idea://open?file=/repo/demo/android/native/AndroidBridge.h&amp;line=128"
@@ -119,22 +170,22 @@
       </section>
 
       <section class="gallery-section" id="tables">
-        <h2>Table / Sortable Table</h2>
-        <p class="gallery-label">Grid and long content</p>
+        <h2><small>07</small>表格与排序</h2>
+        <p class="gallery-label">内容边界</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr><th>组件</th><th>状态</th><th>边界内容</th></tr>
             </thead>
             <tbody>
-              <tr><td>table</td><td><span class="ok">通过</span></td><td>完整 1px 网格线</td></tr>
-              <tr><td>long-content</td><td><span class="warn">关注</span></td><td>very_long_unbroken_identifier_used_to_verify_horizontal_overflow_protection</td></tr>
+              <tr><td>table</td><td><span class="tag tag-success">通过</span></td><td>完整网格线</td></tr>
+              <tr><td>long-content</td><td><span class="tag tag-warning">关注</span></td><td>very_long_unbroken_identifier_used_to_verify_horizontal_overflow_protection</td></tr>
               <tr><td>empty</td><td>无数据</td><td class="muted">暂无补充信息</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p class="gallery-label">Interactive sorting</p>
+        <p class="gallery-label">用例统计示例</p>
         <div class="table-wrap">
           <table class="sortable">
             <thead>
@@ -155,15 +206,8 @@
         </div>
       </section>
 
-      <section class="gallery-section" id="code">
-        <h2>Code Block</h2>
-        {{CODE_BLOCK}}
-        <h2>Diff Viewer</h2>
-        {{DIFF_VIEWER}}
-      </section>
-
       <section class="gallery-section" id="media">
-        <h2>Media / Image Lightbox</h2>
+        <h2><small>08</small>图片与灯箱</h2>
         <figure class="media-evidence" data-case="gallery-media" data-conclusion="图片可直接查看并点击放大">
           <div class="media-frame">
             <a class="image-lightbox-trigger" data-image-lightbox href="{{MEDIA_URI}}" data-lightbox-caption="组件关系示例图">
@@ -178,7 +222,7 @@
       </section>
 
       <section class="gallery-section" id="diagram">
-        <h2>Diagram</h2>
+        <h2><small>09</small>技术图</h2>
         <figure class="diagram-block">
           <svg class="tech-diagram" viewBox="0 0 900 260" role="img" aria-labelledby="gallery-diagram-title gallery-diagram-desc">
             <title id="gallery-diagram-title">HTML Report 组件装配链路</title>
@@ -200,7 +244,7 @@
       </section>
 
       <section class="gallery-section" id="tabs">
-        <h2>Tabs</h2>
+        <h2><small>10</small>标签页</h2>
         <section class="report-tabs" data-tabs>
           <div class="tabs" role="tablist" aria-label="组件状态">
             <button id="gallery-tab-default" class="tab-label" type="button" role="tab" aria-selected="true" aria-controls="gallery-panel-default">Default</button>
@@ -213,7 +257,7 @@
             <section id="gallery-panel-empty" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-empty"><p class="muted">暂无内容。</p></section>
           </div>
         </section>
-        <p class="gallery-label">Directory follows the selected tab</p>
+        <p class="gallery-label">目录联动</p>
         <div class="layout-with-toc">
           <nav class="toc" aria-label="标签页目录示例">
             <div class="toc-header">
@@ -246,10 +290,21 @@
       </section>
 
       <section class="gallery-section" id="workspace">
-        <h2>Review Workspace</h2>
+        <h2><small>11</small>多版本审阅台</h2>
         {{REVIEW_WORKSPACE}}
       </section>
     </main>
   </div>
+  <script>
+    // 只在样例页提供开关，普通报告通过根元素直接指定主题。
+    (() => {
+      const mode = document.getElementById('dark-mode');
+      mode.checked = document.documentElement.dataset.theme === 'dark';
+      document.getElementById('theme-control').hidden = false;
+      mode.addEventListener('change', () => {
+        document.documentElement.dataset.theme = mode.checked ? 'dark' : 'light';
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -33,17 +33,19 @@ def build_report(source: Path, output: Path) -> None:
     html = source.read_text(encoding=\"utf-8\")
     assembled, components = assemble_html(html)
     output.write_text(assembled, encoding=\"utf-8\")
-    print(f\"components={{','.join(components)}}\")
+    print(f\"components={','.join(components)}\")
 """
 
 SAMPLE_DIFF = """diff --git a/report.py b/report.py
 index 5f67da1..9cb52bf 100644
 --- a/report.py
 +++ b/report.py
-@@ -8,2 +8,4 @@ def build_report(source: Path, output: Path) -> None:
+@@ -8 +8,2 @@ def build_report(source: Path, output: Path) -> None:
 -    output.write_text(html, encoding=\"utf-8\")
 +    assembled, components = assemble_html(html)
 +    output.write_text(assembled, encoding=\"utf-8\")
+@@ -14 +15 @@ def log_result(components):
+-    print("done")
 +    print(f\"components={','.join(components)}\")
 """
 
@@ -144,12 +146,15 @@ def render_gallery(source: str) -> tuple[str, list[str]]:
     rendered = replace_once(
         source,
         "{{CODE_BLOCK}}",
-        highlight_code.render_code_wrap(SAMPLE_CODE, "python"),
+        highlight_code.render_code_wrap(SAMPLE_CODE, "python", focus="8-9"),
     )
     rendered = replace_once(
         rendered,
         "{{DIFF_VIEWER}}",
-        highlight_code.render_diff_viewer(SAMPLE_DIFF),
+        highlight_code.render_diff_viewer(SAMPLE_DIFF, [
+            "原先直接写出正文。现在先装配组件，再把样式和交互一起写入文件，离线打开也能使用。",
+            "日志从固定的 done 改为列出实际装配的组件，方便定位漏掉的依赖。",
+        ]),
     )
     rendered = replace_once(rendered, "{{REVIEW_WORKSPACE}}", sample_workspace())
     if rendered.count("{{MEDIA_URI}}") != 2:
@@ -159,8 +164,10 @@ def render_gallery(source: str) -> tuple[str, list[str]]:
         if marker in rendered:
             raise ValueError(f"Gallery 模板仍包含未替换占位符: {marker}")
 
-    assembled, components = assemble_report.assemble_html(rendered)
     registered = set(assemble_report.load_registry()["components"])
+    # 数量由注册表提供，避免后续新增组件时展示页数字过期。
+    rendered = replace_once(rendered, "{{COMPONENT_COUNT}}", str(len(registered)))
+    assembled, components = assemble_report.assemble_html(rendered)
     missing = sorted(registered - set(components))
     if missing:
         raise ValueError("Gallery 未覆盖注册组件: " + ", ".join(missing))

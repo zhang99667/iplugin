@@ -7,11 +7,11 @@
 
 | 层级 | 组件 | 职责 |
 | --- | --- | --- |
-| Core | `base`、`interactions` | 页面基础、打印和原生折叠反馈；默认装配 |
-| Content | `table`、`code-block`、`media`、`diagram` | 承载一种稳定内容结构 |
+| Core | `base`、`interactions` | 低优先级基础排版、明暗主题、行内代码、打印和原生折叠，默认装配 |
+| Content | `table`、`code-block`、`media`、`diagram`、`tag`、`callout` | 承载一种稳定内容结构 |
 | Navigation | `file-location`、`toc` | 文件和章节定位 |
 | Behavior | `image-lightbox`、`tabs`、`sortable-table` | 在语义内容上增加可选交互 |
-| Pattern | `diff-viewer`、`review-workspace` | 组合多个基础组件完成复杂审阅任务 |
+| Pattern | `steps`、`before-after`、`diff-viewer`、`review-workspace` | 组织多个片段或组合审阅功能 |
 
 这些组件不是独立 skill。它们没有独立用户意图和触发边界，只是 `html-report` 的内部积木。
 批注模式也是复合模块，但属于生成后的注入流程，不进入普通页面组件注册表。
@@ -22,10 +22,14 @@
 | --- | --- | --- | --- |
 | `base` | 默认 | 无 | 完整正文 |
 | `interactions` | 默认 | `base` | `<details>` 原生可用；只失去回到顶部增强 |
+| `tag` | `.tag` | `base` | 文字标签 |
+| `callout` | `.callout` | `base` | 语义提示 |
+| `steps` | `ol.steps` | `base` | 有序列表 |
+| `before-after` | `.before-after` | `base` | 按修改前、修改后顺序阅读 |
 | `table` | `.table-wrap` | `base` | 普通表格可读、可横向滚动 |
-| `file-location` | `.file-location` / `.file-link` / `.file-copy` | `base` | IDEA 链接仍可点击；Xcode 按钮在无 JS 时仍可从 title 复制命令 |
+| `file-location` | `.file-location` / `.file-link` / `.file-copy` / `.path` | `base` | IDEA 链接可点击，Xcode 按钮的 title 保留文件位置 |
 | `code-block` | `.code-wrap` / `.ascii-diagram` | `base`、`interactions` | 代码仍可选中；只失去复制按钮增强 |
-| `diff-viewer` | `.diff-viewer` | `code-block` | 完整 diff 表格可读 |
+| `diff-viewer` | `.diff-viewer` | `code-block`、`tag` | 每个变更段的说明常显，原生折叠可用 |
 | `media` | `.media-evidence` / `.media-frame` | `base` | 图片和视频仍可直接查看 |
 | `image-lightbox` | `.image-lightbox-trigger[data-image-lightbox]` | `base` | 原图链接直接打开 |
 | `diagram` | `.diagram-block` / `.tech-diagram` | `base` | SVG 和 caption 可读 |
@@ -39,10 +43,39 @@
 `prefers-reduced-motion`，打印时隐藏。导出的批注版可能保留动态按钮，因此 runtime 使用
 `window` 级防重复标记并复用已有节点，确保重新打开后重新绑定事件。
 
+### 胶囊
+
+要显示状态、属性、变更、优先级或判断标签时复用 `.tag`。属性和中性状态只写基础类。文件位置保留专用 `.file-location` 或 `.path`。颜色以外必须有文字。
+
+```html
+<span class="tag">Android</span>
+<span class="tag p1">P1</span>
+<span class="tag tag-info">进行中</span>
+<span class="tag tag-success">推荐</span>
+<span class="tag tag-warning">修改</span>
+<span class="tag tag-danger">删除</span>
+```
+
+### 可选提示、步骤和前后对比
+
+提示块以 `.callout` 默认表示信息，可选 `callout-tip`、`callout-warning`、`callout-danger`、`callout-success`。步骤使用 `ol.steps > li`，可容纳代码、表格、图片或 Diff。前后对比用两个带标题的直接子元素，窄容器按原顺序堆叠。
+
+```html
+<aside class="callout callout-warning"><strong>注意</strong><p>空数据仍会进入成功分支。</p></aside>
+<ol class="steps">
+  <li><strong>检查缓存</strong><p>命中后直接返回。</p></li>
+  <li><strong>发起请求</strong><p>仅在未命中时请求最新数据。</p></li>
+</ol>
+<div class="before-after">
+  <div><strong>修改前</strong><p>每次打开都发起请求。</p></div>
+  <div><strong>修改后</strong><p>优先读取有效缓存。</p></div>
+</div>
+```
+
 ## 3. 普通表格
 
 普通表格必须使用统一 wrapper。`table` 组件由 `.table-wrap` 负责小圆角外框裁切和窄屏滚动，
-单元格继续显示完整 1px 网格线；排序行为不再维护第二套表格外观。
+单元格保留完整 1px 网格线。数值列可给对应的 `th` 和 `td` 加 `.numeric` 右对齐。
 
 ```html
 <div class="table-wrap">
@@ -91,17 +124,23 @@ flowvideo/FlowVideoHelper.kt:1050-1070
 
 ## 5. 代码和 Diff
 
-代码、日志、配置和 ASCII 片段使用 `scripts/highlight_code.py` 生成 `.code-wrap`；真实 unified
-diff 使用 `--diff-view` 生成每文件独立的 `.diff-card.diff-viewer`。不要手写高亮 token、复制
+代码、日志、配置使用 `scripts/highlight_code.py` 生成 `.code-wrap`。ASCII 图使用 `<pre class="ascii-diagram">`。真实 unified
+diff 使用 `--diff-view` 和逐段 `--explain` 生成每文件独立的 `.diff-card.diff-viewer`。不要手写高亮 token、复制
 runtime 或 diff 表格。普通代码块的 `.code-toolbar` 使用 `span` 作为稳定工具栏，复制按钮在
 悬停代码块或键盘聚焦时显示，并与 `.code-lang` 语言标签共用工具栏最右侧的同一槽位；
 默认显示语言标签，切换时隐藏语言并显示复制按钮。触摸设备不依赖 hover，默认显示可操作的复制按钮。
 
 ```bash
-python3 skills/html-report/scripts/highlight_code.py --lang kotlin snippet.kt
-python3 skills/html-report/scripts/highlight_code.py --lang ets snippet.ets
-python3 skills/html-report/scripts/highlight_code.py --lang diff --diff-view patch.diff
+python3 skills/html-report/scripts/highlight_code.py --lang kotlin --focus 2,4-6 snippet.kt
+python3 skills/html-report/scripts/highlight_code.py --lang diff --diff-view \
+  --explain '空数据会先设置错误态，随后成功态又覆盖错误，页面留不住错误提示。' \
+  --explain '网络错误改传本地化文案，并在错误分支提前回调。末尾仍回调一次，失败时会通知两次。' \
+  skills/html-report/evals/fixtures/code_review_patch.diff
 ```
+
+`--focus` 可省略。行号从输入片段第 1 行开始，允许逗号分隔的单行和闭区间。行号由 CSS 显示，复制只取源码。相邻正文说明为何关注这些行。
+
+Diff 中每个 `@@` 按输入顺序消耗一条 `--explain`，多文件不重置。传纯文本，标识符直接写，避免 Markdown 反引号。每条包含该段的行为变化，必要时补原因、风险或边界。脚本转义后写入 `details.diff-part > summary.diff-explanation`，再放带旧新行号的滚动表格。缺少、空白或多余的说明会导致生成失败。保留生成的结构，长段可去掉对应 `details` 的 `open` 属性，整卡外不要再套折叠。
 
 生成的普通代码块结构如下，语言名使用规范化后的可读标签，不直接暴露原始别名：
 
@@ -144,7 +183,7 @@ JS 时切换视觉态不启用，语言标签、源码仍保持可读和可选�
 
 ## 7. 目录
 
-长文档使用默认展开的左侧目录。runtime 只负责整体收起，不负责生成目录内容。
+需要可收起的侧栏时使用这个组件。短篇可省略，有独立导航设计时也可用普通 `nav` 和锚点。`.toc` 类留给标准侧栏。
 
 ```html
 <div class="layout-with-toc">

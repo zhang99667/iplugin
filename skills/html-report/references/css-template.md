@@ -6,8 +6,8 @@
 
 ## 1. 生成顺序
 
-1. 先写语义化 HTML 正文，不手写组件 `<style>` 或 `<script>`。
-2. 代码、日志和 diff 先用 `scripts/highlight_code.py` 生成片段。
+1. 自行设计页面，写语义 HTML 和本页的 `<style>`。页面样式放在 `report-page` 层，见下方示例。组件内部 CSS 和 JS 由装配器提供。
+2. 代码、日志和 Diff 先用 `scripts/highlight_code.py` 生成。Diff 按每个 `@@` 提供一条 `--explain`，示例见 `component-contracts.md` 第 5 节。
 3. 多版本完整源码审阅先用 `scripts/build_review_workspace.py` 生成片段。
 4. 运行统一装配器，让它根据稳定 class/attribute 自动识别组件、展开依赖并内联资产：
 
@@ -35,8 +35,10 @@ CSS/JS 块并保持结果幂等。最终 HTML 仍只有内联 `<style>` / `<scri
 
 ## 2. 语义骨架
 
-正式技术、业务或分析报告在正文最前面使用 `.doc-header`。普通对话转 HTML 可以直接从
-`<h1>` 开始。
+正式报告首屏要有标题和必要上下文，自定其排版。以下只演示层叠顺序和装配入口。
+`report-base` 提供默认排版，`report-page` 决定页面设计，固定组件保留在层外。页面使用自己的类名，
+不要定义全局 `table`、`pre`、`code`、`button` 或组件内部选择器，也不要用 `!important` 改写组件。
+深色页面在 `<html>` 上加 `data-theme="dark"`。可在页面层设置 `--accent` 等主题颜色，确保对比度。
 
 ```html
 <!doctype html>
@@ -45,40 +47,33 @@ CSS/JS 块并保持结果幂等。最终 HTML 仍只有内联 `<style>` / `<scri
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>报告标题</title>
+  <style>
+    @layer report-base, report-page;
+    @layer report-page {
+      /* 自行设计正文、标题、图表和响应式布局。 */
+    }
+  </style>
 </head>
 <body>
 <main>
-  <header class="doc-header">
-    <h1>文档标题</h1>
-    <p class="doc-subtitle">一句话说明主题、目的或核心结论。</p>
-    <div class="doc-meta">
-      <span class="doc-chip">文档类型</span>
-      <span class="doc-chip">仓库/分支</span>
-      <span class="doc-chip">更新时间</span>
-    </div>
-  </header>
-
-  <section class="summary">
-    <h2>最终结论</h2>
-    <p>用一到两段概括结论和风险。</p>
-  </section>
-
-  <!-- 按内容插入 table、file-location、code-block、diff-viewer、media 等语义结构。 -->
+  <h1>文档标题</h1>
+  <!-- 根据材料组织正文，按需插入组件或生成器输出。 -->
 </main>
 </body>
 </html>
 ```
 
-不要编造任务号、负责人、仓库、分支或时间。没有可靠信息时省略相应 chip。
+只展示有依据的元信息。抬头、摘要和章节没有固定的类名或布局。
 
 ## 3. 自动检测与显式组件
 
 装配器只根据注册表中的稳定 class/attribute 检测，不扫描正文关键词。例如：
 
 - `.table-wrap` 触发 `table`。
+- `.tag`、`.callout`、`ol.steps`、`.before-after` 分别加入胶囊、提示、步骤和前后对比。
 - `.file-location` 触发 `file-location`。
 - `.code-wrap` 触发 `code-block`。
-- `.diff-viewer` 触发 `diff-viewer`，并自动带入 `code-block`。
+- `.diff-viewer` 触发 `diff-viewer`，并自动带入 `code-block` 和 `tag`。
 - `.media-evidence` 触发 `media`；`.image-lightbox-trigger[data-image-lightbox]` 触发 `image-lightbox`。
 - `.layout-with-toc` 触发 `toc`。
 - `.report-tabs[data-tabs]` 触发 `tabs`。
@@ -108,6 +103,6 @@ Review Workspace 由自己的构建脚本输出正文结构、数据和唯一 ru
 - 普通表格使用 `.table-wrap > table`，所有 `th` / `td` 都有完整 1px 网格线。
 - IDE 跳转使用 `.file-location.file-link`，短标签只显示文件名和行范围。
 - 媒体证据图片包在原图链接中并启用 `data-image-lightbox`。
-- 代码和真实 diff 由 `highlight_code.py` 生成，不手写高亮 token 或 diff 表格。
+- 代码和真实 Diff 由 `highlight_code.py` 生成。每段说明紧邻对应代码，收起代码仍能看懂行为变化。
 - Tabs、TOC、排序、灯箱在无 JS 时仍保留可读内容或原生链接回退。
 - 最终运行 `check_html_report.py`；失败后修正并重跑。

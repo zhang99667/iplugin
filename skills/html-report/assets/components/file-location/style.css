@@ -7,9 +7,9 @@
   padding: 4px 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: #eef2ff;
-  color: #3730a3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: color-mix(in srgb, var(--info) 9%, var(--card));
+  color: var(--info);
+  font-family: var(--mono);
   font-size: 13px;
   line-height: 1.45;
   text-decoration: none;
@@ -28,8 +28,8 @@ a.file-location.file-link:hover,
 a.path.file-link:hover,
 button.file-location.file-copy:hover,
 button.path.file-copy:hover {
-  background: #e0e7ff;
-  color: #312e81;
+  background: color-mix(in srgb, var(--info) 16%, var(--card));
+  color: var(--info);
   box-shadow: inset 0 0 0 1px rgba(67, 56, 202, .18);
 }
 a.file-location.file-link:focus-visible,

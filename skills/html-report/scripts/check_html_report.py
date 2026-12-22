@@ -20,7 +20,16 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 CODE_WRAP_RE = re.compile(r'<div\b[^>]*class=["\'][^"\']*\bcode-wrap\b[^"\']*["\'][^>]*>.*?</div>', re.DOTALL)
 DIFF_VIEWER_RE = re.compile(r'<section\b[^>]*class=["\'][^"\']*\bdiff-viewer\b[^"\']*["\'][^>]*>.*?</section>', re.DOTALL)
+DIFF_PART_RE = re.compile(r'<details\b[^>]*class=["\'][^"\']*\bdiff-part\b[^"\']*["\'][^>]*>(.*?)</details>', re.DOTALL)
+DIFF_SUMMARY_RE = re.compile(r'\s*<summary\b[^>]*class=["\'][^"\']*\bdiff-explanation\b[^"\']*["\'][^>]*>(.*?)</summary>', re.DOTALL)
+DIFF_HUNK_RE = re.compile(r'<tr\b[^>]*class=["\'][^"\']*\bdiff-hunk\b[^"\']*["\']')
 CSS_RULE_RE = re.compile(r"([^{}]+)\{([^{}]*)\}", re.DOTALL)
+# 匹配固定组件本身和内部控件，允许页面用独立类名控制相邻布局。
+FIXED_SELECTOR_RE = re.compile(
+    r"\.(?:code-wrap|code-line|code-toolbar|code-lang|copy-btn|tok-\w+|table-wrap|"
+    r"diff-(?:viewer|card|header|part|explanation|scroll|table|code|num|gutter|add|del)|"
+    r"file-location|tag|tag-(?:info|success|warning|danger))(?![\w-])"
+)
 DIFF_META_ROW_RE = re.compile(r'<tr\b[^>]*class=["\'][^"\']*\bdiff-meta\b[^"\']*["\'][^>]*>.*?</tr>', re.DOTALL)
 LANG_RE = re.compile(r'\blanguage-([a-zA-Z0-9_-]+)\b')
 CODE_TOOLBAR_RE = re.compile(
@@ -378,11 +387,16 @@ class ReportParser(HTMLParser):
             self.has_toc_details = True
         if tag == "a" and inside_toc and attr_map.get("href", "").startswith("#"):
             self.toc_link_count += 1
-        if "diff-card" in classes:
-            if "diff-viewer" in classes:
+        if "diff-card" in classes or "diff-viewer" in classes:
+            if tag == "section" and {"diff-card", "diff-viewer"} <= classes:
                 self.has_diff_viewer = True
+                # 外层再套折叠会把变更说明一并藏起来。
+                if any(frame.tag == "details" for frame in self.stack):
+                    self.errors.append(f"第 {line} 行 Diff 不要放进外层 details，逐段折叠并保留说明")
             else:
                 self.has_non_viewer_diff_card = True
+        if "diff-table" in classes and not any("diff-viewer" in frame.classes for frame in self.stack):
+            self.errors.append(f"第 {line} 行 .diff-table 必须放进标准 Diff 组件")
 
         if tag == "pre":
             inside_code_wrap = any("code-wrap" in frame.classes for frame in self.stack)
@@ -521,6 +535,15 @@ def check_component_bundle(source_html: str) -> list[str]:
         return errors  # 兼容重构前生成的历史报告；新报告由 SKILL.md 强制走装配器。
     if len(style_blocks) != 1:
         return ["组件化报告必须且只能有一个 data-html-report-components 样式块"]
+
+    # 自定义页面可以任意排版和设置主题变量，但不能用更高优先级选择器改写固定组件。
+    page_only = COMPONENT_STYLE_RE.sub("", source_html)
+    for stylesheet in re.findall(r"<style\b[^>]*>(.*?)</style>", page_only, re.I | re.S):
+        rules = re.sub(r"/\*.*?\*/", "", stylesheet, flags=re.S)
+        for selector, _ in CSS_RULE_RE.findall(rules):
+            fixed = FIXED_SELECTOR_RE.search(selector)
+            if fixed:
+                errors.append(f"页面样式直接覆盖了标准组件 {fixed[0]}，请将排版样式放在独立的外层元素")
 
     declared = style_blocks[0][0].split()
     declared_set = set(declared)
@@ -834,7 +857,6 @@ def check_diff_viewer_blocks(html: str, css: str) -> list[str]:
         required_classes = {
             "diff-card": "必须同时使用 .diff-card 和 .diff-viewer，避免退化成普通代码块外壳",
             "diff-header": "缺少 .diff-header，无法保持标准 diff 标题区",
-            "change-chip": "缺少 .change-chip，无法稳定展示“代码差异”标识",
             "diff-file": "缺少 .diff-file，无法标明当前卡片对应的文件",
             "diff-scroll": "缺少 .diff-scroll，宽 diff 在窄屏下可能撑破正文",
             "diff-table": "缺少 .diff-table，old/new 行号和代码列无法稳定对齐",
@@ -850,8 +872,14 @@ def check_diff_viewer_blocks(html: str, css: str) -> list[str]:
 
         if not (has_class(block, "diff-add") or has_class(block, "diff-del")):
             errors.append(f"第 {index} 个 diff viewer 缺少 .diff-add 或 .diff-del 行，真实修改点不可见")
-        if "统一 diff · old/new 行号" not in fragment_text(block):
-            errors.append(f"第 {index} 个 diff viewer 标题区缺少“统一 diff · old/new 行号”说明")
+        # 同一文件可能有多处改动，逐段检查，避免一条总述掩盖其余没有说明的段落。
+        parts = DIFF_PART_RE.findall(block)
+        if not parts or len(parts) != len(DIFF_HUNK_RE.findall(block)):
+            errors.append(f"第 {index} 个 Diff 每个 @@ 变更段都需要独立的 .diff-part 和改动说明")
+        for number, part in enumerate(parts, 1):
+            summary = DIFF_SUMMARY_RE.match(part)
+            if not summary or not fragment_text(summary[1]).strip() or len(DIFF_HUNK_RE.findall(part)) != 1:
+                errors.append(f"第 {index} 个 Diff 第 {number} 段须有一条可见的改动说明和对应的 @@ 代码")
 
         meta_texts = [fragment_text(row) for row in DIFF_META_ROW_RE.findall(block)]
         git_file_count = sum(text.startswith("diff --git ") for text in meta_texts)
@@ -929,7 +957,7 @@ def check_table_support(parser: ReportParser, css: str) -> list[str]:
 def check_tag_support(html: str, css: str) -> list[str]:
     """状态标签必须自带前景与背景兜底，避免漏写变体类时出现白底白字。"""
 
-    if not has_class(html, "tag"):
+    if "tag" not in html_class_tokens(html):
         return []
 
     if not css_rule_has(css, (".tag",), ("background:", "color:")):
@@ -1868,9 +1896,9 @@ def check_document_chrome(parser: ReportParser) -> list[str]:
 
     if parser.has_toc:
         if parser.has_toc_details:
-            errors.append("目录不要使用 <details class=\"toc-details\">；应保持旧版浮动侧栏，并用 .toc-toggle 收起/展开整个侧栏")
+            errors.append("使用可折叠侧栏时，用 .toc-toggle 控制整个目录")
         if not parser.has_toc_title:
-            errors.append("目录缺少 .toc-title，无法保持旧版浮动目录标题样式")
+            errors.append("目录组件缺少 .toc-title 标题")
         if not parser.has_toc_toggle:
             errors.append("目录缺少 .toc-toggle 按钮，无法收起/展开整个目录侧栏")
         if "toc-collapsed" not in css:

@@ -24,7 +24,7 @@ Review Workspace 用于在单文件 HTML 代码评审报告中审阅多个文件
 
 - Review Workspace 回答“这些文件在几个版本里整体长什么样、参考行在哪里、差异上下文是什么”。
 - `.diff-card.diff-viewer` 回答“本次真实 patch 到底新增、删除或修改了什么”。
-- Workspace 不能替代 Findings、测试缺口和真实 unified diff。代码评审报告仍应先给结论和问题，再放 Workspace；真实补丁仍用 `highlight_code.py --lang diff --diff-view`。
+- 代码评审报告先给结论、问题和测试缺口，再放 Workspace。真实补丁用 `highlight_code.py --lang diff --diff-view`，按每个 `@@` 依次传 `--explain`，保留独立的改动说明。
 
 ## 组件组成
 

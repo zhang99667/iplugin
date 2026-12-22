@@ -23,9 +23,7 @@
   max-height: calc(100vh - 48px);
   overflow: auto;
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+  border-right: 1px solid var(--border);
   padding: 16px;
 }
 .toc-header {
@@ -46,8 +44,8 @@
   height: 28px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--subtle);
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,8 +55,8 @@
   transition: background .15s, color .15s, border-color .15s;
 }
 .toc-toggle:hover {
-  background: #eef2ff;
-  border-color: #c7d2fe;
+  background: var(--card);
+  border-color: var(--accent);
   color: var(--accent);
 }
 .toc-toggle-icon { font-size: 18px; line-height: 1; }
@@ -66,12 +64,12 @@
   display: block;
   padding: 7px 10px;
   border-radius: 8px;
-  color: #334155;
+  color: var(--text);
   text-decoration: none;
   font-size: 14px;
   line-height: 1.35;
 }
-.toc a:hover { background: #f1f5f9; color: var(--accent); }
+.toc a:hover { background: var(--subtle); color: var(--accent); }
 .layout-with-toc.toc-collapsed .toc {
   padding: 10px;
   overflow: visible;
@@ -89,7 +87,7 @@
   width: 32px;
   height: 32px;
 }
-section[id], h2[id] { scroll-margin-top: 24px; }
+.layout-with-toc :where(section[id], h2[id]) { scroll-margin-top: 24px; }
 
 @media (max-width: 900px) {
   .layout-with-toc {
@@ -99,18 +97,23 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   .toc {
     position: static;
     max-height: none;
+    padding: 6px 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
     margin-bottom: 16px;
     overflow: visible;
   }
-  .layout-with-toc.toc-collapsed .toc { padding: 16px; }
+  /* 收起按钮靠近标题，给右上角的批注入口留出空间。 */
+  .toc-header { justify-content: flex-start; }
+  .toc a { display: inline-block; padding: 5px 8px; font-size: 13px; overflow-wrap: anywhere; max-width: 100%; }
+  .layout-with-toc.toc-collapsed .toc { padding: 6px 0 12px; }
   .layout-with-toc.toc-collapsed .toc-header {
-    justify-content: space-between;
+    justify-content: flex-start;
     margin-bottom: 0;
   }
   .layout-with-toc.toc-collapsed .toc-title { display: block; }
-  .doc-header {
-    padding: 22px 20px;
-    border-radius: 14px;
-  }
-  .doc-header h1 { font-size: 24px; }
+}
+@media print {
+  .layout-with-toc { display: block; padding: 0; }
+  .toc { display: none; }
 }

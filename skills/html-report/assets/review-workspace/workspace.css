@@ -1,16 +1,16 @@
 /* 多版本 Review Workspace：2 到 4 份完整源码并排审阅。 */
 .review-workspace {
-  --rw-editor-bg: #10231f;
-  --rw-editor-panel: #143029;
-  --rw-editor-border: #29453d;
-  --rw-editor-text: #a9b5af;
-  --rw-editor-muted: #789088;
+  --rw-editor-bg: #1d2127;
+  --rw-editor-panel: #282e35;
+  --rw-editor-border: #424b56;
+  --rw-editor-text: #edf0f4;
+  --rw-editor-muted: #afbac7;
   margin: 16px 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--card);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, .08);
+  border-radius: 8px;
   min-width: 0;
 }
 main.rw-layout-wide {
@@ -24,16 +24,16 @@ main.rw-layout-wide {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f8fafc;
+  background: var(--subtle);
   border-bottom: 1px solid var(--border);
 }
 .review-workspace .rw-input,
 .review-workspace .rw-button {
   min-height: 34px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
   padding: 5px 10px;
   font: inherit;
   font-size: 13px;
@@ -69,7 +69,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-toolbar-spacer { flex: 1 1 auto; }
 .review-workspace .rw-progress {
-  color: #475569;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -84,7 +84,7 @@ main.rw-layout-wide {
   min-height: 500px;
   overflow: auto;
   padding: 8px;
-  background: #f8fafc;
+  background: var(--subtle);
   border-right: 1px solid var(--border);
 }
 .review-workspace .rw-file-nav-empty {
@@ -97,20 +97,20 @@ main.rw-layout-wide {
   margin: 0 0 4px;
   padding: 9px 10px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
-  color: #334155;
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 .review-workspace .rw-file-item:hover {
-  background: #ffffff;
+  background: var(--card);
   border-color: #dbeafe;
 }
 .review-workspace .rw-file-item.is-active {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1e40af;
+  background: color-mix(in srgb, var(--info) 10%, var(--card));
+  border-color: var(--info);
+  color: var(--info);
 }
 .review-workspace .rw-file-item.is-reviewed .rw-file-name::before {
   content: "✓ ";
@@ -130,7 +130,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-zoom-label {
   min-width: 42px;
-  color: #334155;
+  color: var(--text);
   font-size: 12px;
   font-weight: 800;
   text-align: center;
@@ -141,12 +141,12 @@ main.rw-layout-wide {
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
 }
 .review-workspace .rw-stage {
   min-width: 0;
-  background: #ffffff;
+  background: var(--card);
 }
 .review-workspace .rw-overview {
   min-width: 0;
@@ -174,7 +174,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-path { max-width: min(100%, 680px); }
 .review-workspace .rw-reference {
-  color: #64748b;
+  color: var(--muted);
   font-size: 12px;
   text-align: right;
 }
@@ -227,7 +227,7 @@ main.rw-layout-wide {
   gap: 8px;
   padding: 8px;
   overflow-x: auto;
-  background: #e2e8f0;
+  background: var(--border);
 }
 .review-workspace .rw-code-pane {
   min-width: 300px;
@@ -261,10 +261,10 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-pane-copy {
   padding: 3px 7px;
-  border: 1px solid #3f5b52;
+  border: 1px solid var(--rw-editor-border);
   border-radius: 7px;
-  background: #17332d;
-  color: #9db7ad;
+  background: var(--rw-editor-bg);
+  color: var(--rw-editor-muted);
   cursor: pointer;
   font-size: 11px;
 }
@@ -296,9 +296,9 @@ main.rw-layout-wide {
   left: 0;
   z-index: 1;
   padding: 0 9px 0 4px;
-  color: #557068;
-  background: #0d1c19;
-  border-right: 1px solid #233b35;
+  color: var(--rw-editor-muted);
+  background: var(--rw-editor-bg);
+  border-right: 1px solid var(--rw-editor-border);
   text-align: right;
   user-select: none;
 }
@@ -327,8 +327,8 @@ main.rw-layout-wide {
   flex-wrap: wrap;
   gap: 10px;
   padding: 10px 14px;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--muted);
+  background: var(--subtle);
   border-top: 1px solid var(--border);
   font-size: 12px;
 }

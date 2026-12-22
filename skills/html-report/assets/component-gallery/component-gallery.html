@@ -3,19 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HTML Report Component Gallery</title>
+  <title>iPlugin · HTML 报告组件</title>
   <style>
+    /* 标题和版心仅用于本展示页，组件不依赖这些选择器。 */
+    .gallery-heading { padding: 10px 0 26px; border-bottom: 2px solid var(--text); }
+    .gallery-heading h1 { margin: 18px 0 8px; font-size: 34px; font-weight: 750; }
+    .gallery-heading p { margin: 0; color: var(--muted); }
+    .gallery-bar { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .gallery-bar b { font: 600 14px var(--mono); color: var(--accent); }
+    .gallery-bar label:not([hidden]) { display: flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+    .gallery-bar input { appearance: none; width: 32px; height: 18px; border-radius: 12px;
+      background: var(--muted); padding: 3px; margin: 0; cursor: pointer; }
+    .gallery-bar input::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--card); }
+    .gallery-bar input:checked { background: var(--accent); }
+    .gallery-bar input:checked::before { transform: translateX(14px); }
     .gallery-section {
-      padding: 6px 0 28px;
-      border-bottom: 1px solid #dbe3ef;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--border);
     }
     .gallery-section:last-child { border-bottom: 0; }
+    .gallery-section > h2 { font-size: 22px; margin: 0 0 18px; }
+    .gallery-section > h2 small { margin-right: 12px; color: var(--accent); font: 600 14px var(--mono); }
     .gallery-label {
-      margin: 0 0 8px;
-      color: #64748b;
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
+      margin: 20px 0 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
     }
     .gallery-states {
       display: grid;
@@ -26,7 +39,8 @@
       min-width: 0;
       padding: 12px 0;
     }
-    .gallery-state h3 { font-size: 15px; }
+    .gallery-state h3 { font-size: 15px; margin: 10px 0 6px; }
+    .gallery-state p { margin: 0; font-size: 14px; }
     .gallery-inline {
       display: flex;
       flex-wrap: wrap;
@@ -35,9 +49,12 @@
     }
     @media (max-width: 720px) {
       .gallery-states { grid-template-columns: 1fr; }
+      .gallery-heading h1 { font-size: 26px; }
+      .gallery-section { padding: 24px 0; }
+      .gallery-state { padding: 0; }
     }
     @media print {
-      .gallery-section { break-inside: avoid; }
+      .gallery-bar label:not([hidden]) { display: none; }
     }
 
     /* QA_ANNOTATION_CSS_START: 离线批注模式，导出发布版时会被移除。 */
@@ -589,181 +606,75 @@
 
   </style>
 <!-- HTML_REPORT_COMPONENT_STYLES_START -->
-<style data-html-report-components="base interactions table file-location code-block diff-viewer media image-lightbox diagram toc tabs sortable-table review-workspace">
+<style data-html-report-components="base interactions tag callout steps before-after table file-location code-block diff-viewer media image-lightbox diagram toc tabs sortable-table review-workspace">
 /* html-report component: base */
-/* 基础 CSS：所有 html-report 都应内联，提供页面、卡片、路径 chip、行内 code、响应式和打印兜底。 */
-:root {
-  --bg: #f6f8fb;
-  --card: #ffffff;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --p0: #dc2626;
-  --p1: #ea580c;
-  --p2: #2563eb;
-  --code-bg: #10231f;
-  --code: #a9b5af;
-  --accent: #3b82f6;
+/* 基础排版放在低优先级层，页面自己的样式即使写在装配块之前也能生效。 */
+@layer report-base {
+  :root {
+    --bg: #fff;
+    --card: #fff;
+    --text: #20252b;
+    --muted: #56616f;
+    --border: #dce1e6;
+    --subtle: #f5f7f9;
+    --accent: #10695f;
+    --info: #215da5;
+    --positive: #086641;
+    --warning: #8b4908;
+    --negative: #ab2638;
+    --tip: #6944a4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  /* 由文档决定是否用深色，避免系统偏好把浅色正文和深色组件混在一起。 */
+  @media screen {
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #151719;
+      --card: #1d2125;
+      --text: #eef1f4;
+      --muted: #b3bdc8;
+      --border: #41484f;
+      --subtle: #272d32;
+      --accent: #64dcc6;
+      --info: #97c4ff;
+      --positive: #76dfa7;
+      --warning: #ffc57c;
+      --negative: #ff9da7;
+      --tip: #c6adff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+  }
+  main { min-width: 0; margin: auto; max-width: 62rem; padding: 2rem; }
+  img, svg, canvas, video { max-width: 100%; height: auto; }
+  a { color: var(--accent); }
+  h1, h2, h3 { line-height: 1.3; text-wrap: balance; }
+  .muted { color: var(--muted); }
+  @media (max-width: 720px) { main { padding: 1rem; } }
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--bg);
+
+/* 行内标识符可以断行，代码块里的缩进由 code-block 自己管理。 */
+:not(pre) > code {
+  font: .92em var(--mono);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  line-height: 1.65;
-  overflow-x: hidden;
-}
-img, svg, canvas, video { max-width: 100%; height: auto; }
-main {
-  width: min(100%, 1180px);
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 32px 24px 56px;
-}
-h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.25; }
-h2 {
-  margin: 30px 0 14px;
-  font-size: 22px;
-  border-left: 5px solid var(--accent);
-  padding-left: 10px;
-}
-h3 { margin: 0 0 10px; font-size: 18px; }
-p { margin: 8px 0; }
-.summary, .issue {
-  background: var(--card);
+  background: var(--subtle);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
-  padding: 18px 20px;
-  margin: 16px 0;
-  min-width: 0;
-}
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0 12px;
-}
-.tag {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  background: #475569;
-  color: #ffffff;
-}
-.p0 { background: var(--p0); }
-.p1 { background: var(--p1); }
-.p2 { background: var(--p2); }
-.muted { color: var(--muted); }
-.doc-header {
-  margin-bottom: 18px;
-  padding: 28px 30px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 58%, #60a5fa 100%);
-  color: #ffffff;
-  box-shadow: 0 14px 32px rgba(37, 99, 235, .22);
-}
-.doc-header h1 {
-  margin: 0 0 12px;
-  font-size: 30px;
-  line-height: 1.28;
-}
-.doc-subtitle {
-  margin: 0 0 18px;
-  color: rgba(255, 255, 255, .86);
-  font-size: 15px;
-}
-.doc-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.doc-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-height: 30px;
-  padding: 3px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, .15);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.35;
-  word-break: break-word;
-}
-ul { margin: 8px 0 8px 22px; padding: 0; }
-li { margin: 4px 0; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 1px 5px;
-  font-size: .92em;
-  max-width: 100%;
-  white-space: normal;
+  border-radius: 4px;
+  padding: .06em .32em;
   overflow-wrap: anywhere;
-  word-break: break-word;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-.grid > * { min-width: 0; }
-.mini {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  background: #fbfdff;
-}
-.ok { color: #047857; font-weight: 700; }
-.warn { color: #b45309; font-weight: 700; }
-
-@media (max-width: 720px) {
-  main { padding: 20px 14px 42px; }
-  h1 { font-size: 24px; }
-  h2 { font-size: 19px; }
-  .summary, .issue { padding: 14px 14px; border-radius: 12px; }
-  .doc-header { padding: 22px 18px; border-radius: 14px; }
-  .doc-header h1 { font-size: 21px; }
-  .doc-chip { font-size: 12px; }
-  .grid { grid-template-columns: 1fr; }
-}
 
 @media print {
-  body { background: #ffffff; color: #111827; }
-  main, .layout-with-toc { width: 100%; max-width: none; padding: 0; }
-  .summary, .issue, .toc, .doc-header {
-    box-shadow: none;
-    break-inside: avoid;
-  }
-  .doc-header {
-    background: #ffffff;
-    color: #111827;
-    border: 1px solid #d1d5db;
-  }
-  .doc-subtitle, .muted { color: #374151; }
-  .doc-chip {
-    background: #f3f4f6;
-    color: #111827;
-    border: 1px solid #d1d5db;
-  }
-  /* 打印机可能忽略彩色背景，标签必须退化为浅底深字，不能留下白字。 */
-  .tag {
-    background: #f3f4f6;
-    color: #111827;
-    border: 1px solid #d1d5db;
-  }
-  .toc { position: static; max-height: none; }
+  body { background: #fff; color: #111827; }
+  main, .layout-with-toc { max-width: none; padding: 0; }
   .toast { display: none !important; }
   a { color: #111827; text-decoration: underline; }
 }
@@ -772,7 +683,7 @@ code {
 details {
   margin: 12px 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
 }
 summary {
@@ -780,7 +691,8 @@ summary {
   font-weight: 600;
   cursor: pointer;
   user-select: none;
-  background: #f8fafc;
+  background: var(--subtle);
+  color: var(--text);
   list-style: none;
   display: flex;
   align-items: center;
@@ -794,7 +706,7 @@ summary::before {
   transition: transform .2s;
   color: var(--muted);
 }
-details[open] summary::before { transform: rotate(90deg); }
+details[open] > summary::before { transform: rotate(90deg); }
 .details-body { padding: 12px 16px; }
 .toast {
   position: fixed;
@@ -875,38 +787,156 @@ details[open] summary::before { transform: rotate(90deg); }
 @media print {
   .back-to-top { display: none !important; }
 }
+/* html-report component: tag */
+/* 普通标签附带语义文字，只有优先级使用实心色，避免一行内多个状态争夺注意力。 */
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--subtle);
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.tag.p0 { color: #fff; background: #bd2236; }
+.tag.p1 { color: #fff; background: #ae490d; }
+.tag.p2 { color: #fff; background: #245fbc; }
+.tag-info { color: var(--info); }
+.tag-success { color: var(--positive); }
+.tag-warning { color: var(--warning); }
+.tag-danger { color: var(--negative); }
+.tag:is(.tag-info, .tag-success, .tag-warning, .tag-danger) {
+  background: color-mix(in srgb, currentColor 11%, var(--card));
+}
+@media print {
+  /* 黑白打印可能忽略背景，实心优先级也要保留可读文字。 */
+  .tag, .tag:is(.p0, .p1, .p2) {
+    background: #f3f4f6;
+    color: #111827;
+    border: 1px solid #d1d5db;
+  }
+}
+/* html-report component: callout */
+/* 提示的标题由作者写明语义，图标和色条只是辅助定位。 */
+.callout {
+  --tone: var(--info);
+  --symbol: "i";
+  position: relative;
+  margin: 1rem 0;
+  padding: 12px 16px 12px 44px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--card));
+  color: var(--text);
+  border-inline-start: 3px solid var(--tone);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.callout::before {
+  content: var(--symbol);
+  position: absolute;
+  inset: 15px auto auto 14px;
+  width: 18px;
+  text-align: center;
+  font: bold 13px/18px system-ui;
+  color: var(--tone);
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+.callout-tip { --tone: var(--tip); --symbol: "✧"; }
+.callout-warning { --tone: var(--warning); --symbol: "!"; }
+.callout-danger { --tone: var(--negative); --symbol: "×"; }
+.callout-success { --tone: var(--positive); --symbol: "✓"; }
+.callout > strong:first-child { color: var(--tone); }
+.callout > p { margin: .25em 0 0; }
+/* html-report component: steps */
+/* 编号与连线只属于直接子项，步骤中的列表、代码、表格仍沿用各自的排版。 */
+ol.steps { list-style: none; padding: 0; counter-reset: step; }
+ol.steps > li {
+  position: relative;
+  padding: 0 0 1.25rem 2.6rem;
+  margin: 0;
+  counter-increment: step;
+  min-width: 0;
+}
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font: 650 14px var(--mono);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  border-radius: 50%;
+}
+ol.steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 2rem auto .25rem .875rem;
+  border-left: 1px solid var(--border);
+}
+ol.steps > li:last-child { padding-bottom: 0; }
+ol.steps > li > p { margin: .25em 0; }
+/* html-report component: before-after */
+/* 列宽取决于实际容器，嵌在步骤或分屏里也能自动退回单列。 */
+.before-after {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0;
+}
+.before-after > * {
+  min-width: 0;
+  margin: 0;
+  padding-top: .7rem;
+  border-top: 2px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.before-after > :last-child { border-color: var(--accent); }
+.before-after > * > :first-child { margin-top: 0; }
+.before-after > * > :last-child { margin-bottom: 0; }
 /* html-report component: table */
 /* 普通表格 CSS：由统一外框提供圆角裁切、宽表滚动、完整网格线和打印边框。 */
 .table-wrap {
   max-width: 100%;
   margin: 14px 0;
-  border-radius: 12px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--border);
   overflow-x: auto;
 }
 .table-wrap table:not(.diff-table) {
   width: 100%;
-  min-width: 640px;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--card);
+  color: var(--text);
   font-size: 14px;
 }
 .table-wrap table:not(.diff-table) th,
 .table-wrap table:not(.diff-table) td {
-  padding: 9px 10px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+  min-width: min(7em, 30vw);
+  overflow-wrap: anywhere;
 }
 .table-wrap table:not(.diff-table) th {
-  background: #f1f5f9;
-  color: #111827;
-  font-weight: 700;
+  background: var(--subtle);
+  color: var(--text);
+  font-weight: 650;
 }
-.table-wrap table:not(.diff-table) tbody tr:nth-child(even) td { background: #f8fafc; }
+.table-wrap table:not(.diff-table) .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap table:not(.diff-table) tbody tr:hover { background: var(--subtle); }
 
 @media print {
+  .table-wrap { overflow: visible; }
   .table-wrap table:not(.diff-table) th,
-  .table-wrap table:not(.diff-table) td { border-color: #9ca3af; }
+  .table-wrap table:not(.diff-table) td { min-width: 0; border-color: #9ca3af; }
 }
 /* html-report component: file-location */
 /* IDE 文件定位 CSS：可见文本保持短小，完整路径由 href/title 承载。 */
@@ -918,9 +948,9 @@ details[open] summary::before { transform: rotate(90deg); }
   padding: 4px 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: #eef2ff;
-  color: #3730a3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: color-mix(in srgb, var(--info) 9%, var(--card));
+  color: var(--info);
+  font-family: var(--mono);
   font-size: 13px;
   line-height: 1.45;
   text-decoration: none;
@@ -939,8 +969,8 @@ a.file-location.file-link:hover,
 a.path.file-link:hover,
 button.file-location.file-copy:hover,
 button.path.file-copy:hover {
-  background: #e0e7ff;
-  color: #312e81;
+  background: color-mix(in srgb, var(--info) 16%, var(--card));
+  color: var(--info);
   box-shadow: inset 0 0 0 1px rgba(67, 56, 202, .18);
 }
 a.file-location.file-link:focus-visible,
@@ -963,35 +993,35 @@ button.path.file-copy:focus-visible {
 }
 /* html-report component: code-block */
 /* 代码块 CSS：提供多行代码、日志、ASCII 图、复制按钮和静态 token 高亮。 */
-pre {
+.code-wrap pre, pre.ascii-diagram {
   max-width: 100%;
   margin: 10px 0 14px;
   padding: 14px 16px;
   overflow: auto;
-  background: var(--code-bg);
-  color: var(--code);
-  border-radius: 12px;
+  background: #1d2127;
+  color: #edf0f4;
+  border-radius: 8px;
+  font-family: var(--mono);
   font-size: 13px;
   line-height: 1.5;
   tab-size: 4;
 }
-pre code {
+.code-wrap pre code {
   background: transparent;
   color: inherit;
   border: 0;
   border-radius: 0;
   padding: 0;
   font-size: inherit;
+  font-family: inherit;
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
 }
-.ascii-diagram {
-  background: #f8fafc;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+pre.ascii-diagram {
+  background: var(--subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
   font-size: 13px;
   line-height: 1.55;
   white-space: pre;
@@ -1006,6 +1036,31 @@ pre code {
   padding-top: 42px;
   overflow-x: auto;
 }
+/* 同一代码块共用最长行的宽度，让重点底色横向滚动时仍然连贯。 */
+.code-wrap pre code {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+.code-wrap .code-line {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+}
+.code-wrap .code-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 4ch;
+  margin-right: 1.5ch;
+  text-align: right;
+  color: #a4afbc;
+  user-select: none;
+}
+.code-wrap .is-focus {
+  background: #303c4a;
+  box-shadow: inset 3px 0 #7cdcc9;
+}
+.code-wrap .is-focus::before { color: #7cdcc9; font-weight: bold; }
 .code-toolbar {
   position: absolute;
   top: 8px;
@@ -1028,10 +1083,9 @@ pre code {
   border: 1px solid rgba(169, 181, 175, .24);
   border-radius: 6px;
   background: rgba(255, 255, 255, .08);
-  color: #c1cec8;
+  color: #d1d7de;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: .04em;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1047,7 +1101,7 @@ pre code {
   padding: 4px 10px;
   font-size: 12px;
   background: rgba(255, 255, 255, .10);
-  color: #8fa59c;
+  color: #edf0f4;
   border: 1px solid rgba(143, 165, 156, .22);
   border-radius: 6px;
   cursor: pointer;
@@ -1082,13 +1136,13 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   right: 0;
 }
 .copy-btn.copied { color: #83b986; border-color: #83b986; }
-.tok-key { color: #d955a2; font-weight: 700; }
-.tok-str { color: #83b986; }
-.tok-num { color: #d7c96f; }
-.tok-cmt { color: #5f947d; font-style: italic; }
-.tok-fn { color: #6fa0ff; }
-.tok-var { color: #8f79bd; }
-.tok-type { color: #d2d66f; font-weight: 700; }
+.tok-key { color: #ffa9c8; font-weight: 600; }
+.tok-str { color: #97e3b2; }
+.tok-num { color: #ffca8d; }
+.tok-cmt { color: #afbac7; font-style: italic; }
+.tok-fn { color: #95caff; }
+.tok-var { color: #d7b9ff; }
+.tok-type { color: #ffdf95; font-weight: 600; }
 .tok-add {
   color: #83b986;
   background: rgba(90, 137, 75, .18);
@@ -1124,97 +1178,72 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
     color: #374151;
     border-color: #d1d5db;
   }
-  pre, .ascii-diagram {
+  .code-wrap pre, pre.ascii-diagram {
     white-space: pre-wrap;
     overflow: visible;
     color: #111827;
     background: #f9fafb;
     border: 1px solid #d1d5db;
   }
+  /* 打印时取消暗底对应的浅色 token，包括 Pygments 写入的行内颜色。 */
+  .code-wrap pre code { width: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code-wrap pre span, .code-wrap .code-line::before { color: inherit !important; }
+  .code-wrap .is-focus { background: #eee; border-left: 2px solid; }
 }
 /* html-report component: diff-viewer */
-/* Diff Viewer CSS：负责文件标题、old/new 行号、变更轨道和增删状态。 */
-.change-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 2px 8px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.change-add { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-.change-del { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
-.change-mod { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-.change-ctx { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+/* 每个变更段可独立折叠。说明按正文宽度换行，只有源码区域横向滚动。 */
 .diff-card {
-  margin: 14px 0;
+  margin: 1rem 0;
+  min-width: 0;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
 }
 .diff-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--subtle);
 }
 .diff-file {
   min-width: 0;
-  color: #334155;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font: 600 13px/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
-.diff-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.diff-table td {
-  padding: 0;
+.diff-viewer .diff-part {
+  margin: 0;
   border: 0;
-  vertical-align: top;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
 }
-.diff-gutter, .diff-num {
-  width: 40px;
-  min-width: 40px;
-  user-select: none;
-  text-align: right;
-  color: #64748b;
-  background: #f8fafc;
-  border-right: 1px solid #e2e8f0;
+.diff-explanation {
+  padding: 12px 16px;
+  background: var(--card);
+  color: var(--text);
+  font: 500 15px/1.65 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  user-select: text;
 }
-.diff-gutter {
-  width: 25px;
-  min-width: 25px;
-  text-align: center;
-  font-weight: 800;
-}
-.diff-code {
-  padding: 1px 12px;
-  white-space: pre;
-  overflow-x: auto;
-}
-.diff-add .diff-gutter, .diff-add .diff-code { background: #ecfdf5; color: #166534; }
-.diff-del .diff-gutter, .diff-del .diff-code { background: #fef2f2; color: #991b1b; }
-.diff-mod .diff-gutter, .diff-mod .diff-code { background: #fffbeb; color: #92400e; }
-.diff-context .diff-code { background: #ffffff; color: #334155; }
+.diff-explanation::before { color: var(--accent); }
+.diff-explanation:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .diff-scroll { overflow-x: auto; }
-.diff-viewer .diff-table { min-width: 100%; }
+.diff-viewer .diff-table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font: 13px/1.55 var(--mono);
+}
+.diff-table td { border: 0; vertical-align: top; }
 .diff-viewer .diff-gutter {
   width: 25px;
   min-width: 25px;
   padding: 1px 0;
+  user-select: none;
+  text-align: center;
+  font-weight: 700;
 }
 .diff-viewer .diff-num {
   width: 1%;
@@ -1222,74 +1251,58 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   padding: 1px 6px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+  color: var(--muted);
+  border-right: 1px solid var(--border);
 }
 .diff-viewer .diff-old-num {
   border-right: 0 !important;
 }
 .diff-viewer .diff-code {
-  min-width: 0;
-  padding: 2px 12px;
-  color: #1e293b;
+  padding: 1px 12px;
+  white-space: pre;
+  color: var(--text);
 }
-.diff-viewer .tok-key { color: #7c3aed; font-weight: 700; }
-.diff-viewer .tok-str { color: #047857; }
-.diff-viewer .tok-num { color: #a16207; }
-.diff-viewer .tok-cmt { color: #64748b; font-style: italic; }
-.diff-viewer .tok-fn { color: #2563eb; }
-.diff-viewer .tok-var { color: #6d28d9; }
-.diff-viewer .tok-type { color: #b45309; font-weight: 700; }
-.diff-viewer .diff-add .diff-gutter { border-left: 2px solid #16a34a; }
-.diff-viewer .diff-del .diff-gutter { border-left: 2px solid #dc2626; }
+.diff-viewer .tok-key, .diff-viewer .tok-var { color: var(--tip); }
+.diff-viewer .tok-str { color: var(--positive); }
+.diff-viewer .tok-num, .diff-viewer .tok-type { color: var(--warning); }
+.diff-viewer .tok-cmt { color: var(--muted); }
+.diff-viewer .tok-fn { color: var(--info); }
+/* 保留同宽轨道，行号区不会因为切换上下文和增删行而跳动。 */
+.diff-viewer .diff-add .diff-gutter { border-left: 2px solid #16a34a; color: var(--positive); }
+.diff-viewer .diff-del .diff-gutter { border-left: 2px solid #dc2626; color: var(--negative); }
 .diff-viewer .diff-context .diff-gutter { border-left: 2px solid transparent; }
-.diff-viewer .diff-add .diff-num,
-.diff-viewer .diff-add .diff-code { background: #ecfdf3; }
-.diff-viewer .diff-del .diff-num,
-.diff-viewer .diff-del .diff-code { background: #fff1f2; }
-.diff-viewer .diff-hunk .diff-code,
-.diff-viewer .diff-meta .diff-code {
-  background: #f8fafc;
-  color: #64748b;
-  font-weight: 700;
+.diff-viewer .diff-add .diff-num, .diff-viewer .diff-add .diff-code {
+  background: color-mix(in srgb, var(--positive) 9%, var(--card));
 }
-.diff-mark-add, ins {
-  padding: 0 2px;
-  border-radius: 3px;
-  background: #bbf7d0;
-  color: #14532d;
-  text-decoration: none;
+.diff-viewer .diff-del .diff-num, .diff-viewer .diff-del .diff-code {
+  background: color-mix(in srgb, var(--negative) 9%, var(--card));
 }
-.diff-mark-del, del {
-  padding: 0 2px;
-  border-radius: 3px;
-  background: #fecaca;
-  color: #7f1d1d;
-  text-decoration: line-through;
+.diff-viewer .diff-hunk .diff-code, .diff-viewer .diff-meta .diff-code {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--subtle);
 }
-.change-block {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-left: 5px solid #38bdf8;
-  border-radius: 12px;
-  background: #ffffff;
+@media print {
+  .diff-card, .diff-scroll, .diff-viewer .diff-part { overflow: visible; }
+  .diff-viewer .diff-table { table-layout: fixed; width: 100%; }
+  .diff-viewer .diff-num { width: 5em; }
+  .diff-viewer .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
-.change-block.add { border-left-color: #22c55e; background: #f0fdf4; }
-.change-block.del { border-left-color: #ef4444; background: #fef2f2; }
-.change-block.mod { border-left-color: #f59e0b; background: #fffbeb; }
 /* html-report component: media */
 /* 媒体证据 CSS：只有报告展示截图、录屏或关键帧时才内联。 */
 .media-evidence {
   margin: 16px 0 18px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
+  border-radius: 8px;
+  background: var(--card);
 }
 .media-frame {
   overflow-x: auto;
   border: 1px solid #dbe3ef;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #0f172a;
 }
 .media-frame + .media-frame { margin-top: 10px; }
@@ -1346,7 +1359,7 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
 }
 
 @media (max-width: 720px) {
-  .media-evidence { padding: 10px; border-radius: 12px; }
+  .media-evidence { padding: 10px; }
   .media-frame img,
   .media-frame video { max-height: 62vh; }
 }
@@ -1448,10 +1461,9 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   margin: 16px 0 18px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: #ffffff;
+  border-radius: 8px;
+  background: var(--card);
   overflow-x: auto;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
 }
 .diagram-block .tech-diagram {
   display: block;
@@ -1467,7 +1479,7 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
 }
 
 @media (max-width: 720px) {
-  .diagram-block { padding: 10px; border-radius: 12px; }
+  .diagram-block { padding: 10px; }
   .diagram-block .tech-diagram { min-width: 640px; }
 }
 
@@ -1504,9 +1516,7 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   max-height: calc(100vh - 48px);
   overflow: auto;
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+  border-right: 1px solid var(--border);
   padding: 16px;
 }
 .toc-header {
@@ -1527,8 +1537,8 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   height: 28px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--subtle);
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1538,8 +1548,8 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   transition: background .15s, color .15s, border-color .15s;
 }
 .toc-toggle:hover {
-  background: #eef2ff;
-  border-color: #c7d2fe;
+  background: var(--card);
+  border-color: var(--accent);
   color: var(--accent);
 }
 .toc-toggle-icon { font-size: 18px; line-height: 1; }
@@ -1547,12 +1557,12 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   display: block;
   padding: 7px 10px;
   border-radius: 8px;
-  color: #334155;
+  color: var(--text);
   text-decoration: none;
   font-size: 14px;
   line-height: 1.35;
 }
-.toc a:hover { background: #f1f5f9; color: var(--accent); }
+.toc a:hover { background: var(--subtle); color: var(--accent); }
 .layout-with-toc.toc-collapsed .toc {
   padding: 10px;
   overflow: visible;
@@ -1570,7 +1580,7 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   width: 32px;
   height: 32px;
 }
-section[id], h2[id] { scroll-margin-top: 24px; }
+.layout-with-toc :where(section[id], h2[id]) { scroll-margin-top: 24px; }
 
 @media (max-width: 900px) {
   .layout-with-toc {
@@ -1580,20 +1590,25 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   .toc {
     position: static;
     max-height: none;
+    padding: 6px 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
     margin-bottom: 16px;
     overflow: visible;
   }
-  .layout-with-toc.toc-collapsed .toc { padding: 16px; }
+  /* 收起按钮靠近标题，给右上角的批注入口留出空间。 */
+  .toc-header { justify-content: flex-start; }
+  .toc a { display: inline-block; padding: 5px 8px; font-size: 13px; overflow-wrap: anywhere; max-width: 100%; }
+  .layout-with-toc.toc-collapsed .toc { padding: 6px 0 12px; }
   .layout-with-toc.toc-collapsed .toc-header {
-    justify-content: space-between;
+    justify-content: flex-start;
     margin-bottom: 0;
   }
   .layout-with-toc.toc-collapsed .toc-title { display: block; }
-  .doc-header {
-    padding: 22px 20px;
-    border-radius: 14px;
-  }
-  .doc-header h1 { font-size: 24px; }
+}
+@media print {
+  .layout-with-toc { display: block; padding: 0; }
+  .toc { display: none; }
 }
 /* html-report component: tabs */
 /* 标签页 CSS：无 JS 时依次展示所有面板，runtime 启动后再切换单个面板。 */
@@ -1603,16 +1618,14 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   gap: 4px;
   margin: 0 0 16px;
   padding: 2px 6px 0;
-  border-bottom: 1px solid #dbe7fb;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--border);
 }
 .report-tabs .tab-label {
   position: relative;
   padding: 10px 18px 12px;
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: var(--muted);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -1648,7 +1661,6 @@ section[id], h2[id] { scroll-margin-top: 24px; }
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .04em;
 }
 .toc a[hidden],
 .toc .toc-group[hidden] { display: none; }
@@ -1685,17 +1697,17 @@ section[id], h2[id] { scroll-margin-top: 24px; }
 /* html-report component: review-workspace */
 /* 多版本 Review Workspace：2 到 4 份完整源码并排审阅。 */
 .review-workspace {
-  --rw-editor-bg: #10231f;
-  --rw-editor-panel: #143029;
-  --rw-editor-border: #29453d;
-  --rw-editor-text: #a9b5af;
-  --rw-editor-muted: #789088;
+  --rw-editor-bg: #1d2127;
+  --rw-editor-panel: #282e35;
+  --rw-editor-border: #424b56;
+  --rw-editor-text: #edf0f4;
+  --rw-editor-muted: #afbac7;
   margin: 16px 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--card);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, .08);
+  border-radius: 8px;
   min-width: 0;
 }
 main.rw-layout-wide {
@@ -1709,16 +1721,16 @@ main.rw-layout-wide {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f8fafc;
+  background: var(--subtle);
   border-bottom: 1px solid var(--border);
 }
 .review-workspace .rw-input,
 .review-workspace .rw-button {
   min-height: 34px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
   padding: 5px 10px;
   font: inherit;
   font-size: 13px;
@@ -1754,7 +1766,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-toolbar-spacer { flex: 1 1 auto; }
 .review-workspace .rw-progress {
-  color: #475569;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -1769,7 +1781,7 @@ main.rw-layout-wide {
   min-height: 500px;
   overflow: auto;
   padding: 8px;
-  background: #f8fafc;
+  background: var(--subtle);
   border-right: 1px solid var(--border);
 }
 .review-workspace .rw-file-nav-empty {
@@ -1782,20 +1794,20 @@ main.rw-layout-wide {
   margin: 0 0 4px;
   padding: 9px 10px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
-  color: #334155;
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 .review-workspace .rw-file-item:hover {
-  background: #ffffff;
+  background: var(--card);
   border-color: #dbeafe;
 }
 .review-workspace .rw-file-item.is-active {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1e40af;
+  background: color-mix(in srgb, var(--info) 10%, var(--card));
+  border-color: var(--info);
+  color: var(--info);
 }
 .review-workspace .rw-file-item.is-reviewed .rw-file-name::before {
   content: "✓ ";
@@ -1815,7 +1827,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-zoom-label {
   min-width: 42px;
-  color: #334155;
+  color: var(--text);
   font-size: 12px;
   font-weight: 800;
   text-align: center;
@@ -1826,12 +1838,12 @@ main.rw-layout-wide {
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
 }
 .review-workspace .rw-stage {
   min-width: 0;
-  background: #ffffff;
+  background: var(--card);
 }
 .review-workspace .rw-overview {
   min-width: 0;
@@ -1859,7 +1871,7 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-path { max-width: min(100%, 680px); }
 .review-workspace .rw-reference {
-  color: #64748b;
+  color: var(--muted);
   font-size: 12px;
   text-align: right;
 }
@@ -1912,7 +1924,7 @@ main.rw-layout-wide {
   gap: 8px;
   padding: 8px;
   overflow-x: auto;
-  background: #e2e8f0;
+  background: var(--border);
 }
 .review-workspace .rw-code-pane {
   min-width: 300px;
@@ -1946,10 +1958,10 @@ main.rw-layout-wide {
 }
 .review-workspace .rw-pane-copy {
   padding: 3px 7px;
-  border: 1px solid #3f5b52;
+  border: 1px solid var(--rw-editor-border);
   border-radius: 7px;
-  background: #17332d;
-  color: #9db7ad;
+  background: var(--rw-editor-bg);
+  color: var(--rw-editor-muted);
   cursor: pointer;
   font-size: 11px;
 }
@@ -1981,9 +1993,9 @@ main.rw-layout-wide {
   left: 0;
   z-index: 1;
   padding: 0 9px 0 4px;
-  color: #557068;
-  background: #0d1c19;
-  border-right: 1px solid #233b35;
+  color: var(--rw-editor-muted);
+  background: var(--rw-editor-bg);
+  border-right: 1px solid var(--rw-editor-border);
   text-align: right;
   user-select: none;
 }
@@ -2012,8 +2024,8 @@ main.rw-layout-wide {
   flex-wrap: wrap;
   gap: 10px;
   padding: 10px 14px;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--muted);
+  background: var(--subtle);
   border-top: 1px solid var(--border);
   font-size: 12px;
 }
@@ -2148,68 +2160,152 @@ main.rw-layout-wide {
   <div class="layout-with-toc">
     <nav class="toc" aria-label="目录">
       <div class="toc-header">
-        <p class="toc-title">目录</p>
+        <p class="toc-title">组件索引</p>
         <button class="toc-toggle" type="button" aria-expanded="true" aria-label="收起目录" title="收起目录">
           <span class="toc-toggle-icon" aria-hidden="true">‹</span>
         </button>
       </div>
-      <a href="#overview">Overview</a>
-      <a href="#base">Base / Interactions</a>
-      <a href="#navigation">File Location</a>
-      <a href="#tables">Tables</a>
-      <a href="#code">Code / Diff</a>
-      <a href="#media">Media / Lightbox</a>
-      <a href="#diagram">Diagram</a>
-      <a href="#tabs">Tabs</a>
-      <a href="#workspace">Review Workspace</a>
+      <a href="#base">01　胶囊与行内代码</a>
+      <a href="#code">02　代码重点行</a>
+      <a href="#diff">03　逐段解释 Diff</a>
+      <a href="#callouts">04　提示块</a>
+      <a href="#patterns">05　步骤与前后对比</a>
+      <a href="#navigation">06　源码定位</a>
+      <a href="#tables">07　表格与排序</a>
+      <a href="#media">08　图片与灯箱</a>
+      <a href="#diagram">09　技术图</a>
+      <a href="#tabs">10　标签页</a>
+      <a href="#workspace">11　多版本审阅台</a>
     </nav>
 
     <main>
-      <header class="doc-header" id="overview">
-        <h1>HTML Report Component Gallery</h1>
-        <p class="doc-subtitle">标准状态 · 长内容 · 空状态 · 交互态</p>
-        <div class="doc-meta">
-          <span class="doc-chip">13 registered components</span>
-          <span class="doc-chip">annotation mode</span>
-          <span class="doc-chip">single file</span>
+      <header class="gallery-heading" id="overview">
+        <div class="gallery-bar">
+          <b>iPlugin / html-report</b>
+          <label hidden id="theme-control"><input type="checkbox" role="switch" id="dark-mode">深色</label>
         </div>
+        <h1>HTML 报告组件</h1>
+        <p>17 个注册组件 · 离线批注 · 单文件预览</p>
       </header>
 
       <section class="gallery-section" id="base">
-        <h2>Base / Interactions</h2>
-        <p class="gallery-label">Default</p>
-        <div class="summary">
-          <h3>结论摘要</h3>
-          <p>报告基础层提供正文、标题、状态标签、卡片和打印回退。</p>
-          <div class="meta">
-            <span class="tag">默认</span>
-            <span class="tag p0">P0</span>
-            <span class="tag p1">P1</span>
-            <span class="tag p2">P2</span>
-          </div>
+        <h2><small>01</small>胶囊与行内代码</h2>
+        <div class="gallery-inline">
+          <span class="tag p0">P0</span><span class="tag p1">P1</span><span class="tag p2">P2</span>
+          <span class="tag tag-success">已验证</span><span class="tag tag-info">进行中</span>
+          <span class="tag tag-warning">待验证</span><span class="tag tag-danger">已废弃</span>
+          <span class="tag">Android</span><span class="tag">iOS</span>
         </div>
         <div class="gallery-states">
           <div class="gallery-state">
-            <h3>Inline code</h3>
-            <p>运行 <code>check_html_report.py</code> 后归档结果。</p>
+            <h3>变更类型</h3>
+            <div class="gallery-inline">
+              <span class="tag tag-success">新增</span><span class="tag tag-warning">修改</span>
+              <span class="tag tag-danger">删除</span><span class="tag">拟修改</span>
+            </div>
           </div>
           <div class="gallery-state">
-            <h3>Long content</h3>
-            <p><code>extremely_long_configuration_key_that_must_wrap_without_breaking_the_report_viewport</code></p>
+            <h3>方案判断</h3>
+            <div class="gallery-inline">
+              <span class="tag tag-success">推荐</span><span class="tag">可选</span>
+              <span class="tag tag-danger">不推荐</span>
+            </div>
           </div>
           <div class="gallery-state">
-            <h3>Empty</h3>
-            <p class="muted">暂无补充信息。</p>
+            <h3>行内代码</h3>
+            <p>归档前运行 <code>check_html_report.py</code>。</p>
           </div>
         </div>
-        <details>
-          <summary>折叠详情</summary>
-          <div class="details-body">原生 details 在 JavaScript 不可用时仍可展开。</div>
-        </details>
+      </section>
+
+      <section class="gallery-section" id="code">
+        <h2><small>02</small>代码重点行</h2>
+        <p>第 8 至 9 行把组件装配进正文，最终写入的是可以独立打开的 HTML。</p>
+        <div class="code-wrap" data-code-lang="python">
+  <span class="code-toolbar" role="group" aria-label="代码工具栏">
+    <button class="copy-btn" type="button" aria-label="复制代码">复制</button>
+    <span class="code-lang" data-code-lang="python" aria-label="代码语言：Python">Python</span>
+  </span>
+  <pre><code class="language-python"><span class="code-line" data-line="1"><span class="tok-key">from</span> pathlib <span class="tok-key">import</span> Path</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3"></span>
+<span class="code-line" data-line="4"><span class="tok-key">def</span> <span class="tok-fn">build_report</span>(source: Path, output: Path) -&gt; <span class="tok-key">None</span>:</span>
+<span class="code-line" data-line="5">    <span class="tok-str">&quot;&quot;&quot;装配组件并写入离线单文件报告。&quot;&quot;&quot;</span></span>
+<span class="code-line" data-line="6"></span>
+<span class="code-line" data-line="7">    html = source.<span class="tok-fn">read_text</span>(encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</span>
+<span class="code-line is-focus" data-line="8">    assembled, components = <span class="tok-fn">assemble_html</span>(html)</span>
+<span class="code-line is-focus" data-line="9">    output.<span class="tok-fn">write_text</span>(assembled, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</span>
+<span class="code-line" data-line="10">    <span class="tok-fn">print</span>(<span class="tok-str">f&quot;components={&#x27;,&#x27;.join(components)}&quot;</span>)</span>
+</code></pre>
+</div>
+      </section>
+
+      <section class="gallery-section" id="diff">
+        <h2><small>03</small>逐段解释 Diff</h2>
+        <section class="diff-card diff-viewer">
+  <div class="diff-header">
+    <span class="tag tag-info">Diff</span>
+    <span class="diff-file" title="report.py">report.py</span>
+  </div>
+<details class="diff-part" open>
+  <summary class="diff-explanation">原先直接写出正文。现在先装配组件，再把样式和交互一起写入文件，离线打开也能使用。</summary>
+  <div class="diff-scroll">
+  <table class="diff-table" aria-label="代码差异，左列为旧行号，右列为新行号">
+    <tbody>
+    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">diff --git a/report.py b/report.py</td></tr>
+    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">index 5f67da1..9cb52bf 100644</td></tr>
+    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">--- a/report.py</td></tr>
+    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">+++ b/report.py</td></tr>
+    <tr class="diff-line diff-hunk"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">@@ -8 +8,2 @@ def build_report(source: Path, output: Path) -&gt; None:</td></tr>
+    <tr class="diff-line diff-del"><td class="diff-gutter">-</td><td class="diff-num diff-old-num">8</td><td class="diff-num diff-new-num"></td><td class="diff-code language-python">    output.<span class="tok-fn">write_text</span>(html, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</td></tr>
+    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">8</td><td class="diff-code language-python">    assembled, components = <span class="tok-fn">assemble_html</span>(html)</td></tr>
+    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">9</td><td class="diff-code language-python">    output.<span class="tok-fn">write_text</span>(assembled, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+<details class="diff-part" open>
+  <summary class="diff-explanation">日志从固定的 done 改为列出实际装配的组件，方便定位漏掉的依赖。</summary>
+  <div class="diff-scroll">
+  <table class="diff-table" aria-label="代码差异，左列为旧行号，右列为新行号">
+    <tbody>
+    <tr class="diff-line diff-hunk"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">@@ -14 +15 @@ def log_result(components):</td></tr>
+    <tr class="diff-line diff-del"><td class="diff-gutter">-</td><td class="diff-num diff-old-num">14</td><td class="diff-num diff-new-num"></td><td class="diff-code language-python">    <span class="tok-fn">print</span>(<span class="tok-str">&quot;done&quot;</span>)</td></tr>
+    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">15</td><td class="diff-code language-python">    <span class="tok-fn">print</span>(<span class="tok-str">f&quot;components={&#x27;,&#x27;.join(components)}&quot;</span>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+</section>
+      </section>
+
+      <section class="gallery-section" id="callouts">
+        <h2><small>04</small>提示块</h2>
+        <aside class="callout"><strong>说明</strong><p>报告的代码高亮在生成时完成。</p></aside>
+        <aside class="callout callout-tip"><strong>建议</strong><p>展示排查日志时，只保留能判断问题的上下文。</p></aside>
+        <aside class="callout callout-warning"><strong>注意</strong><p>分享录屏时，附上报告同目录的证据文件夹。</p></aside>
+        <aside class="callout callout-danger"><strong>风险</strong><p>直接覆盖原报告会丢失尚未交接的批注。</p></aside>
+        <aside class="callout callout-success"><strong>通过</strong><p>两份源码快照的文件和行号均已匹配。</p></aside>
+      </section>
+
+      <section class="gallery-section" id="patterns">
+        <h2><small>05</small>步骤与前后对比</h2>
+        <ol class="steps">
+          <li><strong>读取正文</strong><p>识别表格、代码和图片的标记。</p></li>
+          <li><strong>装配组件</strong>
+            <div class="before-after">
+              <div><strong>装配前</strong><p>原始表格只有行和列，宽表可能撑出手机屏幕。</p></div>
+              <div><strong>装配后</strong><p>宽表在自身区域滚动，正文仍按屏幕宽度换行。</p></div>
+            </div>
+          </li>
+          <li><strong>检查交付文件</strong>
+            <details><summary>检查事项</summary><div class="details-body">离线资源、代码高亮、说明文字和可点击的文件位置。</div></details>
+          </li>
+        </ol>
       </section>
 
       <section class="gallery-section" id="navigation">
-        <h2>File Location</h2>
+        <h2><small>06</small>源码定位</h2>
         <div class="gallery-inline">
           <a class="file-location file-link"
              href="idea://open?file=/repo/demo/android/native/AndroidBridge.h&amp;line=128"
@@ -2222,22 +2318,22 @@ main.rw-layout-wide {
       </section>
 
       <section class="gallery-section" id="tables">
-        <h2>Table / Sortable Table</h2>
-        <p class="gallery-label">Grid and long content</p>
+        <h2><small>07</small>表格与排序</h2>
+        <p class="gallery-label">内容边界</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr><th>组件</th><th>状态</th><th>边界内容</th></tr>
             </thead>
             <tbody>
-              <tr><td>table</td><td><span class="ok">通过</span></td><td>完整 1px 网格线</td></tr>
-              <tr><td>long-content</td><td><span class="warn">关注</span></td><td>very_long_unbroken_identifier_used_to_verify_horizontal_overflow_protection</td></tr>
+              <tr><td>table</td><td><span class="tag tag-success">通过</span></td><td>完整网格线</td></tr>
+              <tr><td>long-content</td><td><span class="tag tag-warning">关注</span></td><td>very_long_unbroken_identifier_used_to_verify_horizontal_overflow_protection</td></tr>
               <tr><td>empty</td><td>无数据</td><td class="muted">暂无补充信息</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p class="gallery-label">Interactive sorting</p>
+        <p class="gallery-label">用例统计示例</p>
         <div class="table-wrap">
           <table class="sortable">
             <thead>
@@ -2258,51 +2354,8 @@ main.rw-layout-wide {
         </div>
       </section>
 
-      <section class="gallery-section" id="code">
-        <h2>Code Block</h2>
-        <div class="code-wrap" data-code-lang="python">
-  <span class="code-toolbar" role="group" aria-label="代码工具栏">
-    <button class="copy-btn" type="button" aria-label="复制代码">复制</button>
-    <span class="code-lang" data-code-lang="python" aria-label="代码语言：Python">Python</span>
-  </span>
-  <pre><code class="language-python"><span class="tok-key">from</span> pathlib <span class="tok-key">import</span> Path
-
-<span class="tok-key">def</span> <span class="tok-fn">build_report</span>(source: Path, output: Path) -&gt; <span class="tok-key">None</span>:
-    <span class="tok-str">&quot;&quot;&quot;装配组件并写入离线单文件报告。&quot;&quot;&quot;</span>
-
-    html = source.<span class="tok-fn">read_text</span>(encoding=<span class="tok-str">&quot;utf-8&quot;</span>)
-    assembled, components = <span class="tok-fn">assemble_html</span>(html)
-    output.<span class="tok-fn">write_text</span>(assembled, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)
-    <span class="tok-fn">print</span>(<span class="tok-str">f&quot;components={{&#x27;,&#x27;.join(components)}}&quot;</span>)
-</code></pre>
-</div>
-        <h2>Diff Viewer</h2>
-        <section class="diff-card diff-viewer">
-  <div class="diff-header">
-    <span class="change-chip change-mod">代码差异</span>
-    <span class="diff-file" title="report.py">report.py</span>
-    <span class="muted">统一 diff · old/new 行号</span>
-  </div>
-  <div class="diff-scroll">
-  <table class="diff-table" aria-label="代码差异">
-    <tbody>
-    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">diff --git a/report.py b/report.py</td></tr>
-    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">index 5f67da1..9cb52bf 100644</td></tr>
-    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">--- a/report.py</td></tr>
-    <tr class="diff-line diff-meta"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">+++ b/report.py</td></tr>
-    <tr class="diff-line diff-hunk"><td class="diff-gutter"></td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num"></td><td class="diff-code">@@ -8,2 +8,4 @@ def build_report(source: Path, output: Path) -&gt; None:</td></tr>
-    <tr class="diff-line diff-del"><td class="diff-gutter">-</td><td class="diff-num diff-old-num">8</td><td class="diff-num diff-new-num"></td><td class="diff-code language-python">    output.<span class="tok-fn">write_text</span>(html, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</td></tr>
-    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">8</td><td class="diff-code language-python">    assembled, components = <span class="tok-fn">assemble_html</span>(html)</td></tr>
-    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">9</td><td class="diff-code language-python">    output.<span class="tok-fn">write_text</span>(assembled, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)</td></tr>
-    <tr class="diff-line diff-add"><td class="diff-gutter">+</td><td class="diff-num diff-old-num"></td><td class="diff-num diff-new-num">10</td><td class="diff-code language-python">    <span class="tok-fn">print</span>(<span class="tok-str">f&quot;components={&#x27;,&#x27;.join(components)}&quot;</span>)</td></tr>
-    </tbody>
-  </table>
-  </div>
-</section>
-      </section>
-
       <section class="gallery-section" id="media">
-        <h2>Media / Image Lightbox</h2>
+        <h2><small>08</small>图片与灯箱</h2>
         <figure class="media-evidence" data-case="gallery-media" data-conclusion="图片可直接查看并点击放大">
           <div class="media-frame">
             <a class="image-lightbox-trigger" data-image-lightbox href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjYyMCIgdmlld0JveD0iMCAwIDEyMDAgNjIwIj4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iNjIwIiBmaWxsPSIjZjhmYWZjIi8+CjxyZWN0IHg9IjcwIiB5PSIxMTAiIHdpZHRoPSIzMDAiIGhlaWdodD0iNDAwIiByeD0iMjQiIGZpbGw9IiNlZmY2ZmYiIHN0cm9rZT0iIzI1NjNlYiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CjxyZWN0IHg9IjQ1MCIgeT0iMTEwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgcng9IjI0IiBmaWxsPSIjZjBmZGY0IiBzdHJva2U9IiMxNTgwM2QiIHN0cm9rZS13aWR0aD0iNCIvPgo8cmVjdCB4PSI4MzAiIHk9IjExMCIgd2lkdGg9IjMwMCIgaGVpZ2h0PSI0MDAiIHJ4PSIyNCIgZmlsbD0iI2ZmZjdlZCIgc3Ryb2tlPSIjYzI0MTBjIiBzdHJva2Utd2lkdGg9IjQiLz4KPHRleHQgeD0iMjIwIiB5PSIyODUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjQyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWUzYThhIj5Db250ZW50PC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjI4NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxNjY1MzQiPkJlaGF2aW9yPC90ZXh0Pgo8dGV4dCB4PSI5ODAiIHk9IjI4NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM5YTM0MTIiPlBhdHRlcm48L3RleHQ+Cjx0ZXh0IHg9IjIyMCIgeT0iMzQwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iIzQ3NTU2OSI+dGFibGUgwrcgY29kZSDCtyBtZWRpYTwvdGV4dD4KPHRleHQgeD0iNjAwIiB5PSIzNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmaWxsPSIjNDc1NTY5Ij50YWJzIMK3IHNvcnQgwrcgbGlnaHRib3g8L3RleHQ+Cjx0ZXh0IHg9Ijk4MCIgeT0iMzQwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iIzQ3NTU2OSI+ZGlmZiDCtyB3b3Jrc3BhY2U8L3RleHQ+Cjwvc3ZnPg==" data-lightbox-caption="组件关系示例图">
@@ -2317,7 +2370,7 @@ main.rw-layout-wide {
       </section>
 
       <section class="gallery-section" id="diagram">
-        <h2>Diagram</h2>
+        <h2><small>09</small>技术图</h2>
         <figure class="diagram-block">
           <svg class="tech-diagram" viewBox="0 0 900 260" role="img" aria-labelledby="gallery-diagram-title gallery-diagram-desc">
             <title id="gallery-diagram-title">HTML Report 组件装配链路</title>
@@ -2339,7 +2392,7 @@ main.rw-layout-wide {
       </section>
 
       <section class="gallery-section" id="tabs">
-        <h2>Tabs</h2>
+        <h2><small>10</small>标签页</h2>
         <section class="report-tabs" data-tabs>
           <div class="tabs" role="tablist" aria-label="组件状态">
             <button id="gallery-tab-default" class="tab-label" type="button" role="tab" aria-selected="true" aria-controls="gallery-panel-default">Default</button>
@@ -2352,7 +2405,7 @@ main.rw-layout-wide {
             <section id="gallery-panel-empty" class="tab-panel" role="tabpanel" aria-labelledby="gallery-tab-empty"><p class="muted">暂无内容。</p></section>
           </div>
         </section>
-        <p class="gallery-label">Directory follows the selected tab</p>
+        <p class="gallery-label">目录联动</p>
         <div class="layout-with-toc">
           <nav class="toc" aria-label="标签页目录示例">
             <div class="toc-header">
@@ -2385,7 +2438,7 @@ main.rw-layout-wide {
       </section>
 
       <section class="gallery-section" id="workspace">
-        <h2>Review Workspace</h2>
+        <h2><small>11</small>多版本审阅台</h2>
         <section class="review-workspace" data-review-workspace data-workspace-id="component-gallery-workspace">
   <div data-review-workspace-root><div class="rw-toolbar"><input class="rw-input rw-search" type="search" placeholder="筛选文件名、结论或路径" disabled /><select class="rw-input" disabled><option>全部结论</option></select><button class="rw-button is-active" type="button" disabled>同步滚动：开</button><button class="rw-button" type="button" disabled>只看差异：关</button><button class="rw-button" type="button" disabled>跳到参考行</button><span class="rw-toolbar-spacer"></span><span class="rw-progress">静态预览 · 1 个文件</span></div><div class="rw-body"><nav class="rw-file-nav" aria-label="文件列表"><div class="rw-file-item is-active"><span class="rw-file-name">SharedReportBuilder.kt</span><span class="rw-file-sub"><span class="rw-status rw-tone-warning">已修改</span><span>gallery</span></span></div></nav><div class="rw-stage"><div class="rw-overview"><div class="rw-overview-top"><div><h3>SharedReportBuilder.kt</h3><div class="rw-meta"><button class="file-location path rw-path file-copy" type="button" data-copy-command="xed --line 2 &#x27;/repo/demo/ios/shared/SharedReportBuilder.kt&#x27;" title="/repo/demo/ios/shared/SharedReportBuilder.kt:2">SharedReportBuilder.kt:2</button><span class="rw-status rw-tone-warning">已修改</span><span class="rw-relation">Before ≠ After</span></div></div><div class="rw-reference">参考行：2-3</div></div><p><b>结论：</b>修改后通过统一装配器生成报告。</p><p><b>处理：</b>核对组件声明与最终校验结果。</p></div><div class="rw-panes" style="--rw-pane-count:2"><div class="rw-code-pane"><header class="rw-pane-header"><div><span class="rw-pane-title">Before</span><span class="rw-pane-ref"> · 3 行</span></div><button class="rw-pane-copy" type="button" disabled>复制</button></header><div class="rw-code-scroll"><div class="rw-code-lines"><div class="rw-code-line rw-keep-line" data-line="1"><span class="rw-ln">1</span><span class="rw-src"><span class="tok-key">fun</span> <span class="tok-fn">build</span>(html: <span class="tok-type">String</span>): <span class="tok-type">String</span> {</span></div>
 <div class="rw-code-line rw-mark-primary rw-focus-line rw-keep-line" data-line="2"><span class="rw-ln">2</span><span class="rw-src">    <span class="tok-key">return</span> html</span></div>
@@ -3001,6 +3054,17 @@ main.rw-layout-wide {
       </section>
     </main>
   </div>
+  <script>
+    // 只在样例页提供开关，普通报告通过根元素直接指定主题。
+    (() => {
+      const mode = document.getElementById('dark-mode');
+      mode.checked = document.documentElement.dataset.theme === 'dark';
+      document.getElementById('theme-control').hidden = false;
+      mode.addEventListener('change', () => {
+        document.documentElement.dataset.theme = mode.checked ? 'dark' : 'light';
+      });
+    })();
+  </script>
 <!-- HTML_REPORT_COMPONENT_RUNTIME_START -->
 <script data-html-report-runtime="interactions">
 /* HTML_REPORT_INTERACTIONS_RUNTIME_START */
@@ -3297,7 +3361,8 @@ main.rw-layout-wide {
 
     const originalLabel = button.dataset.copyLabel || button.textContent.trim() || '复制';
     button.dataset.copyLabel = originalLabel;
-    const copied = await copyText(code.innerText);
+    // 只复制源码，避免浏览器把重点行的排版和可见行号当作代码的一部分。
+    const copied = await copyText(code.textContent);
     button.textContent = copied ? '已复制' : '复制失败';
     button.classList.toggle('copied', copied);
     showToast(copied ? '已复制到剪贴板' : '复制失败，请手动选择代码');

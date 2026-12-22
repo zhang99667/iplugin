@@ -2,7 +2,7 @@
 details {
   margin: 12px 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
 }
 summary {
@@ -10,7 +10,8 @@ summary {
   font-weight: 600;
   cursor: pointer;
   user-select: none;
-  background: #f8fafc;
+  background: var(--subtle);
+  color: var(--text);
   list-style: none;
   display: flex;
   align-items: center;
@@ -24,7 +25,7 @@ summary::before {
   transition: transform .2s;
   color: var(--muted);
 }
-details[open] summary::before { transform: rotate(90deg); }
+details[open] > summary::before { transform: rotate(90deg); }
 .details-body { padding: 12px 16px; }
 .toast {
   position: fixed;

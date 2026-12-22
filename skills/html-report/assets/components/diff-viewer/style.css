@@ -1,85 +1,56 @@
-/* Diff Viewer CSS：负责文件标题、old/new 行号、变更轨道和增删状态。 */
-.change-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 2px 8px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.change-add { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-.change-del { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
-.change-mod { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-.change-ctx { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+/* 每个变更段可独立折叠。说明按正文宽度换行，只有源码区域横向滚动。 */
 .diff-card {
-  margin: 14px 0;
+  margin: 1rem 0;
+  min-width: 0;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
 }
 .diff-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--subtle);
 }
 .diff-file {
   min-width: 0;
-  color: #334155;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font: 600 13px/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
-.diff-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.diff-table td {
-  padding: 0;
+.diff-viewer .diff-part {
+  margin: 0;
   border: 0;
-  vertical-align: top;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
 }
-.diff-gutter, .diff-num {
-  width: 40px;
-  min-width: 40px;
-  user-select: none;
-  text-align: right;
-  color: #64748b;
-  background: #f8fafc;
-  border-right: 1px solid #e2e8f0;
+.diff-explanation {
+  padding: 12px 16px;
+  background: var(--card);
+  color: var(--text);
+  font: 500 15px/1.65 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  user-select: text;
 }
-.diff-gutter {
-  width: 25px;
-  min-width: 25px;
-  text-align: center;
-  font-weight: 800;
-}
-.diff-code {
-  padding: 1px 12px;
-  white-space: pre;
-  overflow-x: auto;
-}
-.diff-add .diff-gutter, .diff-add .diff-code { background: #ecfdf5; color: #166534; }
-.diff-del .diff-gutter, .diff-del .diff-code { background: #fef2f2; color: #991b1b; }
-.diff-mod .diff-gutter, .diff-mod .diff-code { background: #fffbeb; color: #92400e; }
-.diff-context .diff-code { background: #ffffff; color: #334155; }
+.diff-explanation::before { color: var(--accent); }
+.diff-explanation:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .diff-scroll { overflow-x: auto; }
-.diff-viewer .diff-table { min-width: 100%; }
+.diff-viewer .diff-table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font: 13px/1.55 var(--mono);
+}
+.diff-table td { border: 0; vertical-align: top; }
 .diff-viewer .diff-gutter {
   width: 25px;
   min-width: 25px;
   padding: 1px 0;
+  user-select: none;
+  text-align: center;
+  font-weight: 700;
 }
 .diff-viewer .diff-num {
   width: 1%;
@@ -87,57 +58,42 @@
   padding: 1px 6px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+  color: var(--muted);
+  border-right: 1px solid var(--border);
 }
 .diff-viewer .diff-old-num {
   border-right: 0 !important;
 }
 .diff-viewer .diff-code {
-  min-width: 0;
-  padding: 2px 12px;
-  color: #1e293b;
+  padding: 1px 12px;
+  white-space: pre;
+  color: var(--text);
 }
-.diff-viewer .tok-key { color: #7c3aed; font-weight: 700; }
-.diff-viewer .tok-str { color: #047857; }
-.diff-viewer .tok-num { color: #a16207; }
-.diff-viewer .tok-cmt { color: #64748b; font-style: italic; }
-.diff-viewer .tok-fn { color: #2563eb; }
-.diff-viewer .tok-var { color: #6d28d9; }
-.diff-viewer .tok-type { color: #b45309; font-weight: 700; }
-.diff-viewer .diff-add .diff-gutter { border-left: 2px solid #16a34a; }
-.diff-viewer .diff-del .diff-gutter { border-left: 2px solid #dc2626; }
+.diff-viewer .tok-key, .diff-viewer .tok-var { color: var(--tip); }
+.diff-viewer .tok-str { color: var(--positive); }
+.diff-viewer .tok-num, .diff-viewer .tok-type { color: var(--warning); }
+.diff-viewer .tok-cmt { color: var(--muted); }
+.diff-viewer .tok-fn { color: var(--info); }
+/* 保留同宽轨道，行号区不会因为切换上下文和增删行而跳动。 */
+.diff-viewer .diff-add .diff-gutter { border-left: 2px solid #16a34a; color: var(--positive); }
+.diff-viewer .diff-del .diff-gutter { border-left: 2px solid #dc2626; color: var(--negative); }
 .diff-viewer .diff-context .diff-gutter { border-left: 2px solid transparent; }
-.diff-viewer .diff-add .diff-num,
-.diff-viewer .diff-add .diff-code { background: #ecfdf3; }
-.diff-viewer .diff-del .diff-num,
-.diff-viewer .diff-del .diff-code { background: #fff1f2; }
-.diff-viewer .diff-hunk .diff-code,
-.diff-viewer .diff-meta .diff-code {
-  background: #f8fafc;
-  color: #64748b;
-  font-weight: 700;
+.diff-viewer .diff-add .diff-num, .diff-viewer .diff-add .diff-code {
+  background: color-mix(in srgb, var(--positive) 9%, var(--card));
 }
-.diff-mark-add, ins {
-  padding: 0 2px;
-  border-radius: 3px;
-  background: #bbf7d0;
-  color: #14532d;
-  text-decoration: none;
+.diff-viewer .diff-del .diff-num, .diff-viewer .diff-del .diff-code {
+  background: color-mix(in srgb, var(--negative) 9%, var(--card));
 }
-.diff-mark-del, del {
-  padding: 0 2px;
-  border-radius: 3px;
-  background: #fecaca;
-  color: #7f1d1d;
-  text-decoration: line-through;
+.diff-viewer .diff-hunk .diff-code, .diff-viewer .diff-meta .diff-code {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--subtle);
 }
-.change-block {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-left: 5px solid #38bdf8;
-  border-radius: 12px;
-  background: #ffffff;
+@media print {
+  .diff-card, .diff-scroll, .diff-viewer .diff-part { overflow: visible; }
+  .diff-viewer .diff-table { table-layout: fixed; width: 100%; }
+  .diff-viewer .diff-num { width: 5em; }
+  .diff-viewer .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
-.change-block.add { border-left-color: #22c55e; background: #f0fdf4; }
-.change-block.del { border-left-color: #ef4444; background: #fef2f2; }
-.change-block.mod { border-left-color: #f59e0b; background: #fffbeb; }

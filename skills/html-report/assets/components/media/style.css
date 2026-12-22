@@ -3,14 +3,13 @@
   margin: 16px 0 18px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
+  border-radius: 8px;
+  background: var(--card);
 }
 .media-frame {
   overflow-x: auto;
   border: 1px solid #dbe3ef;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #0f172a;
 }
 .media-frame + .media-frame { margin-top: 10px; }
@@ -67,7 +66,7 @@
 }
 
 @media (max-width: 720px) {
-  .media-evidence { padding: 10px; border-radius: 12px; }
+  .media-evidence { padding: 10px; }
   .media-frame img,
   .media-frame video { max-height: 62vh; }
 }

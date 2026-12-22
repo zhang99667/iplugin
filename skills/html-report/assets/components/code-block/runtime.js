@@ -181,7 +181,8 @@
 
     const originalLabel = button.dataset.copyLabel || button.textContent.trim() || '复制';
     button.dataset.copyLabel = originalLabel;
-    const copied = await copyText(code.innerText);
+    // 只复制源码，避免浏览器把重点行的排版和可见行号当作代码的一部分。
+    const copied = await copyText(code.textContent);
     button.textContent = copied ? '已复制' : '复制失败';
     button.classList.toggle('copied', copied);
     showToast(copied ? '已复制到剪贴板' : '复制失败，请手动选择代码');

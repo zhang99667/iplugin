@@ -1,33 +1,33 @@
 /* 代码块 CSS：提供多行代码、日志、ASCII 图、复制按钮和静态 token 高亮。 */
-pre {
+.code-wrap pre, pre.ascii-diagram {
   max-width: 100%;
   margin: 10px 0 14px;
   padding: 14px 16px;
   overflow: auto;
-  background: var(--code-bg);
-  color: var(--code);
-  border-radius: 12px;
+  background: #1d2127;
+  color: #edf0f4;
+  border-radius: 8px;
+  font-family: var(--mono);
   font-size: 13px;
   line-height: 1.5;
   tab-size: 4;
 }
-pre code {
+.code-wrap pre code {
   background: transparent;
   color: inherit;
   border: 0;
   border-radius: 0;
   padding: 0;
   font-size: inherit;
+  font-family: inherit;
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
 }
-.ascii-diagram {
-  background: #f8fafc;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+pre.ascii-diagram {
+  background: var(--subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
   font-size: 13px;
   line-height: 1.55;
   white-space: pre;
@@ -42,6 +42,31 @@ pre code {
   padding-top: 42px;
   overflow-x: auto;
 }
+/* 同一代码块共用最长行的宽度，让重点底色横向滚动时仍然连贯。 */
+.code-wrap pre code {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+.code-wrap .code-line {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+}
+.code-wrap .code-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 4ch;
+  margin-right: 1.5ch;
+  text-align: right;
+  color: #a4afbc;
+  user-select: none;
+}
+.code-wrap .is-focus {
+  background: #303c4a;
+  box-shadow: inset 3px 0 #7cdcc9;
+}
+.code-wrap .is-focus::before { color: #7cdcc9; font-weight: bold; }
 .code-toolbar {
   position: absolute;
   top: 8px;
@@ -64,10 +89,9 @@ pre code {
   border: 1px solid rgba(169, 181, 175, .24);
   border-radius: 6px;
   background: rgba(255, 255, 255, .08);
-  color: #c1cec8;
+  color: #d1d7de;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: .04em;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -83,7 +107,7 @@ pre code {
   padding: 4px 10px;
   font-size: 12px;
   background: rgba(255, 255, 255, .10);
-  color: #8fa59c;
+  color: #edf0f4;
   border: 1px solid rgba(143, 165, 156, .22);
   border-radius: 6px;
   cursor: pointer;
@@ -118,13 +142,13 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
   right: 0;
 }
 .copy-btn.copied { color: #83b986; border-color: #83b986; }
-.tok-key { color: #d955a2; font-weight: 700; }
-.tok-str { color: #83b986; }
-.tok-num { color: #d7c96f; }
-.tok-cmt { color: #5f947d; font-style: italic; }
-.tok-fn { color: #6fa0ff; }
-.tok-var { color: #8f79bd; }
-.tok-type { color: #d2d66f; font-weight: 700; }
+.tok-key { color: #ffa9c8; font-weight: 600; }
+.tok-str { color: #97e3b2; }
+.tok-num { color: #ffca8d; }
+.tok-cmt { color: #afbac7; font-style: italic; }
+.tok-fn { color: #95caff; }
+.tok-var { color: #d7b9ff; }
+.tok-type { color: #ffdf95; font-weight: 600; }
 .tok-add {
   color: #83b986;
   background: rgba(90, 137, 75, .18);
@@ -160,11 +184,15 @@ html[data-html-report-code-block-ready="true"] .code-wrap:not([data-copy="false"
     color: #374151;
     border-color: #d1d5db;
   }
-  pre, .ascii-diagram {
+  .code-wrap pre, pre.ascii-diagram {
     white-space: pre-wrap;
     overflow: visible;
     color: #111827;
     background: #f9fafb;
     border: 1px solid #d1d5db;
   }
+  /* 打印时取消暗底对应的浅色 token，包括 Pygments 写入的行内颜色。 */
+  .code-wrap pre code { width: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code-wrap pre span, .code-wrap .code-line::before { color: inherit !important; }
+  .code-wrap .is-focus { background: #eee; border-left: 2px solid; }
 }

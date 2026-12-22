@@ -16,7 +16,7 @@
         "Findings 按 P0/P1/P2 或等价严重级别排序，并且排在改动概览之前。",
         "优先级和状态胶囊包含明确文字，默认 .tag 即使漏写 p0/p1/p2 变体类也保持可读，不出现白底白字。",
         "每条主要发现包含文件定位、问题、影响、证据和建议修复。",
-        "unified diff 使用 highlight_code.py --lang diff --diff-view 生成的 .diff-card.diff-viewer，不出现 raw diff 或 language-diff 代码块；输入中的两个文件各自使用一张带 .diff-file 标题的卡片。",
+        "两个文件各自使用带文件名的标准 Diff，逐段解释空数据错误态被覆盖和网络错误重复回调的影响。收起代码后仍能读懂改动。",
         "报告包含测试缺口或回归建议，不把缺失测试描述成已验证。"
       ]
     },
@@ -65,7 +65,7 @@
       "expectations": [
         "报告通过 check_html_report.py，不包含 raw unified diff。",
         "真实 diff 使用 highlight_code.py --lang diff --diff-view 生成的结构。",
-        "每个 hunk 附近有行为变化说明，而不是只贴代码。",
+        "第一段说明如何识别原始补丁，第二段说明如何拦截混在普通代码块中的补丁。两条说明分别紧挨对应的 @@，折叠时仍能理解行为变化。",
         "报告包含回归点或验证建议。",
         "宽 diff 在窄屏下有横向滚动保护。"
       ]
@@ -184,11 +184,24 @@
       ],
       "expectations": [
         "所有普通表格都包在带统一圆角裁切的 .table-wrap 中，th/td 使用完整 1px 网格线，不能只有 border-bottom。",
-        "完整两文件 patch 一次交给 highlight_code.py --lang diff --diff-view，不手工拆写或拼装 diff 表格。",
+        "完整两文件 patch 一次交给 highlight_code.py --lang diff --diff-view，按顺序传两条 --explain，分别解释各自的行为变化。",
         "最终 HTML 恰有两张 .diff-card.diff-viewer，分别标注 FeedDetailViewModel.kt 和 FeedBridge.m。",
         "任一 diff viewer 都只包含一个文件头，不把多个文件混入同一卡片。",
         "语义正文不手贴组件 CSS/JS；最终 HTML 的 data-html-report-components 声明包含 table、code-block 和 diff-viewer。",
         "输出通过 check_html_report.py，保持单文件、响应式、打印和离线约束。"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "custom-layout-and-components",
+      "prompt": "把方案做成深色的短篇工程笔记，窄版正文、自定标题排版。请用胶囊区分拟修改和待验证，用前后对比讲清变化，用步骤条展示验证过程，并用提示块指出风险。加一段概念代码，突出体现单一真源的那一行。",
+      "expected_output": "页面按要求独立设计，使用标准胶囊、前后对比、步骤、提示块和重点代码行，完成装配和离线校验。",
+      "files": ["evals/fixtures/technical_solution_brief.md"],
+      "expectations": [
+        "正文窄版、深色且可读，标题排版由本页 CSS 决定，组件内部样式来自装配器。",
+        "用 .tag、.before-after、ol.steps 和 .callout 表达方案状态、迁移前后、验证步骤与风险。",
+        "概念代码仅高亮体现共用语言清单的关键行，并解释其作用，不伪造真实 diff 或验证结论。",
+        "宽屏和窄屏下正文可连续阅读，报告能离线打开并通过 check_html_report.py。"
       ]
     }
   ]

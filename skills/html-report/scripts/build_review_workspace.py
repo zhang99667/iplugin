@@ -577,7 +577,6 @@ def render_standalone(config: dict[str, Any]) -> str:
   <header class="doc-header">
     <h1>{title}</h1>
     <p class="doc-subtitle">Review Workspace 组件预览：多文件、2 到 4 个版本完整源码审阅。</p>
-    <div class="doc-meta"><span class="doc-chip">html-report component preview</span></div>
   </header>
   {fragment}
 </main>

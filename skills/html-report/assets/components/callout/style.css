@@ -1,0 +1,30 @@
+/* 提示的标题由作者写明语义，图标和色条只是辅助定位。 */
+.callout {
+  --tone: var(--info);
+  --symbol: "i";
+  position: relative;
+  margin: 1rem 0;
+  padding: 12px 16px 12px 44px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--card));
+  color: var(--text);
+  border-inline-start: 3px solid var(--tone);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.callout::before {
+  content: var(--symbol);
+  position: absolute;
+  inset: 15px auto auto 14px;
+  width: 18px;
+  text-align: center;
+  font: bold 13px/18px system-ui;
+  color: var(--tone);
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+.callout-tip { --tone: var(--tip); --symbol: "✧"; }
+.callout-warning { --tone: var(--warning); --symbol: "!"; }
+.callout-danger { --tone: var(--negative); --symbol: "×"; }
+.callout-success { --tone: var(--positive); --symbol: "✓"; }
+.callout > strong:first-child { color: var(--tone); }
+.callout > p { margin: .25em 0 0; }
