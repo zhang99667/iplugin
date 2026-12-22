@@ -1,3 +1,12 @@
+## [0.25.4] - 2026-12-17
+### Fixed
+- render-tool-material-finder: 收紧审查发现的边界条件：正则只用于同字段候选集、NativeAds UI 查询前清除恢复的旧筛选、`/trace` 删除任务前要求唯一确认、用户说 `pid` 时先确认语义，并把触发词限定为 Render Tool 或 `/trace` 等明确上下文
+- render-tool-material-finder: 明确 `MT_GROUP_LIST.download` 不是下载样式的完整集合，避免遗漏 `16512` 等正式名称属于下载类的样式
+
+### Changed
+- 将 Render Tool 的 Codex starter prompt 移到默认展示的前三个位置，避免第 25 项被 Codex 的 3 条上限静默截断
+- render-tool-material-finder Skill 从 `0.3.3` 升级到 `0.3.4`，插件版本从 `0.25.3` 升级到 `0.25.4`
+
 ## [0.25.3] - 2026-12-17
 ### Added
 - render-tool-material-finder: 新增完整的编码与字段速查参考，集中维护样式 `mts` 名称、样式分组、产品线编码、常用 `productId`、特征说明和易混淆字段
