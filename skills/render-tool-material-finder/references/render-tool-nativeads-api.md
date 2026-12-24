@@ -115,6 +115,7 @@ GET /api/nativeads-getMetiMtCat?target=nativeads&t=<timestamp>
 - `#` 连接多个条件且为 AND，不是 OR；例如 `mt_id$:16518#placeId$:1672833592018`。
 - 使用 `new URLSearchParams()`/`qs.set("text", value)`。直接拼 URL 时 `#` 会被浏览器当 fragment，导致后端只收到 `#` 前半段。
 - 已实测单个 `ideaId` 的精确写法 `text=ideaId$:<单个ideaId>` 可以命中；多个 `ideaId` 建议逐个请求并核对当前响应，不要快速并发请求（辅助标签页可能拿到上一次响应），也不要默认依赖多值 OR。
+- 若上层已限定 `placeId` / 广告位范围，列表请求必须带同样的 `placeId` 并核对返回项的 `placeId`；省略该条件的 `ideaId` 命中可能来自其他广告位，不能当作目标范围结果，也不能据此生成范围外物料链接。
 
 ## 列表查询
 
@@ -238,4 +239,4 @@ https://render.baidu-int.com/nativeadsMetimaterial?collectionName=nativeads&prod
 
 ## 向用户汇报
 
-只汇报查询条件、页码/总数、匹配数量和用户要求的关键字段。说明结果来自已收录元数据，并非曝光明细或在线状态。不要展示 Cookie、请求头、完整 `req/res/text`、设备标识或实况链接。
+只汇报查询条件、页码/总数、匹配数量和用户要求的关键字段。说明结果来自已收录元数据，并非曝光明细或在线状态；0 条只写“该条件下未查到 / 未收录”，不要外推为不存在或无曝光。不要展示 Cookie、请求头、完整 `req/res/text`、设备标识或实况链接。
