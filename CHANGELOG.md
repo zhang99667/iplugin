@@ -1,3 +1,7 @@
+## [0.25.5] - 2026-12-24
+### Changed
+- render-tool-material-finder Skill 升级到 `0.3.6`，补充 `/trace` 三种查询场景的能力边界、特征查询长耗时风险、NativeAds 元数据时效差异，以及通过 `ideaId$:<单个 ideaId>` 查询结果核验物料关联的方法
+
 ## [0.25.4] - 2026-12-17
 ### Fixed
 - render-tool-material-finder: 收紧审查发现的边界条件：正则只用于同字段候选集、NativeAds UI 查询前清除恢复的旧筛选、`/trace` 删除任务前要求唯一确认、用户说 `pid` 时先确认语义，并把触发词限定为 Render Tool 或 `/trace` 等明确上下文
