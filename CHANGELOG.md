@@ -1,3 +1,12 @@
+## [0.25.6] - 2026-12-24
+### Changed
+- android-mock 改名为 device-test，定位从 Android mock 验收改为真机自动化测试流程。代理只是第一步，后面是 Android 设备操控、逐 case 采证和验收报告
+- device-test: 点击、滑动、滚动和输入直接用 `android input` 按控件选择，不再先 `layout` 取坐标再用 `adb shell input tap`。没有 Android CLI 时才降级到 adb，不另装 UI 自动化框架
+- device-test 同时支持 mitmproxy 和 Charles 5.2.3。默认用 mitmproxy 的 `--map-local` 换响应；选用 Charles 时只走 `--config` 冷启动，不打开窗口，也不用 Computer Use 点界面
+- 手百广告实验仍走 `afdconf.baidu.com/afd/platform`。每次修改开关都更换 `data.sign`，开关等应用冷启后读取
+- skill 版本记为 `0.2.2`。iOS 操控步骤尚未写入。插件版本从 `0.25.5` 升级到 `0.25.6`
+- device-test: 代理优先用 mitmproxy，`--map-local` 用 `|URL|本地文件` 换响应。Charles 只在用户指定或本机没有 mitmdump 时作为备份，并且只走 `--config` 冷启动
+
 ## [0.25.5] - 2026-12-24
 ### Changed
 - render-tool-material-finder Skill 升级到 `0.3.6`，补充 `/trace` 三种查询场景的能力边界、特征查询长耗时风险、NativeAds 元数据时效差异，以及通过 `ideaId$:<单个 ideaId>` 查询结果核验物料关联的方法
