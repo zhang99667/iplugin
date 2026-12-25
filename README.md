@@ -1,6 +1,6 @@
 # iPlugin
 
-toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、真机自动化测试、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
+toolbox — 代码阅读、爱迪生答题题库、复杂任务委派、结构化询问、Android/iOS 真机测试与排障、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、联网精选、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
 
 ## 仓库顶层目录结构
 
@@ -37,7 +37,7 @@ iplugin/
 | `code-reading` | 逐步详解代码执行链路，追踪创建→初始化→注册→触发→分发全过程；EasyBox/xbuild 目标源码缺失时联动自动补开 | "带我读代码"、"从入口到触发完整讲一遍" |
 | `aidisheng-xueba` | 按已背题库匹配爱迪生考试题干和选项语义，快速输出单选/多选答案 | "爱迪生学霸"、"爱迪生考试这题选什么"、"帮我答爱迪生题库" |
 | `ask-user-question` | 把阻塞性决策、提交前确认、风险操作确认整理成结构化选择题，交给 AskUserQuestion / request_user_input | `/ask-user-question 这个 UI 改动应该怎么做`、"提交前让我确认" |
-| `device-test` | 按用例跑真机自动化测试。优先用 mitmproxy 的 `--map-local` 准备流量，Charles 只作备份；再用 Android CLI 按控件操控 Android 逐 case 执行、采证并生成验收报告。iOS 步骤尚未写入 | "跑自动化测试"、"按这些用例测一遍"、"用 mitmproxy 换实验配置"、"生成验收报告" |
+| `device-test` | 覆盖 Android/iOS 真机排障、断点、抓包、设备操作和按 case 验收。平台命令按需读取；验收任务采证并生成 HTML 报告，排障任务交付结论与证据 | "抓包并打断点查 iOS 真机问题"、"帮我操控 Android 复现这个问题"、"按这些用例测一遍并生成验收报告"、"用 mitmproxy 换实验配置" |
 | `best-of-web` | 仅通过 `/best-of-web` 命令触发；联网搜索并按来源质量分层核验公开资料，再综合成可引用、可执行的回答 | `/best-of-web 结合互联网上最优秀的内容梳理这个主题` |
 | `delegated-search` | 在复杂排查、找全调用链、影响面分析、跨模块实现或高输出验证前先做委派判断，将可独立调查、实现或验证的子任务拆给 explorer/worker/verifier，主线程负责整合与交付 | "帮我找全相关实现"、"这个链路可能在哪里断"、"先拆子 Agent 并行查一下"、"这个复杂任务看看能不能拆给 worker 做" |
 | `html-report` | 按内容独立设计离线单文件 HTML，复用重点行高亮、逐段解释的 Diff、表格、胶囊和 IDE 定位，按需加入提示块、步骤、前后对比、图片灯箱、目录、Tabs、排序与多版本 Review Workspace。支持离线批注、交接回执和发布版导出。[组件展示页](skills/html-report/assets/component-gallery/component-gallery.html) | "整理成 HTML 报告"、"复用两方/三方 Review Workspace"、"给这个 HTML 加批注模式"、"按 HTML 内嵌批注更新报告"、`/html-report` |

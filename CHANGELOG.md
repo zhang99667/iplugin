@@ -1,3 +1,11 @@
+## [0.25.8] - 2026-12-25
+### Changed
+- device-test 升级到 `0.3.0`，覆盖 Android/iOS 真机排障、断点、抓包、设备操作、按 case 验收和跨版本对照
+- device-test 将通用流程、Android 命令、iOS 命令、断点与证据关联拆到独立参考文件；排障只交付结论和证据，验收继续使用 `html-report`
+- device-test 保留现有 mitmproxy、Charles、手百实验配置和物料回放说明，后续再统一梳理业务内容
+- README、Claude Code 与 Codex manifest 同步更新真机测试与 iOS 调试触发词
+- 插件版本从 `0.25.7` 升到 `0.25.8`
+
 ## [0.25.7] - 2026-12-24
 ### Changed
 - render-tool-material-finder Skill 升级到 `0.3.7`：补充查询范围与提交节奏约束，明确逐候选提交、首个有效结果即停、`最多 N 个` 只是上限；区分业务全量、已收录元数据与 `/trace` 抽样口径，禁用 `/trace` 的“抽样 / 根据物料特征查询”，并明确 `抽样 / 片段信息` 只填一个已知条件即可提交
