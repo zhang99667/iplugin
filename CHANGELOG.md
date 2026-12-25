@@ -1,3 +1,8 @@
+## [0.25.9] - 2026-12-25
+### Added
+- device-test 在手百广告抓包说明中补充打点和计费的认法：打点看 `als.baidu.com/clog/clog` 的 `da_page`、`da_type`、`da_area`；计费跳转按点击时间对照 `m.baidu.com/baidu.php`，不要把计费域名预设成固定值
+- device-test 增加内容架构约定，划分公共流程、平台操作和业务知识层，并说明现有手百代理业务章节暂留在 `proxy-config.md`。Skill 版本从 `0.3.0` 升到 `0.3.1`
+
 ## [0.25.8] - 2026-12-25
 ### Changed
 - device-test 升级到 `0.3.0`，覆盖 Android/iOS 真机排障、断点、抓包、设备操作、按 case 验收和跨版本对照

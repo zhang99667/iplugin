@@ -1,6 +1,6 @@
 ---
 name: device-test
-version: 0.3.0
+version: 0.3.1
 description: 协助开发者做 Android 或 iOS 真机测试与排障。用户要求跑真机用例、抓包、打断点、操控手机、复现线上问题、对照版本或生成验收报告时使用。
 tags: [device-test, android, ios, automation, adb, xcrun, devicectl, lldb, xctest, proxy, mitmproxy, charles, acceptance, evidence, html-report]
 ---
@@ -8,6 +8,8 @@ tags: [device-test, android, ios, automation, adb, xcrun, devicectl, lldb, xctes
 # 真机测试与排障
 
 把用户动作、设备表现、代码执行和网络请求放进同一条可复核的证据链。业务接口和测试口径以当前任务提供的资料为准。
+
+维护或扩展本 Skill 时，先按 [内容架构](references/architecture.md) 判断内容应放在公共流程、平台操作还是业务知识中。
 
 ## 工作模式
 
