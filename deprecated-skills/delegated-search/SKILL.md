@@ -3,6 +3,9 @@ name: delegated-search
 version: 0.1.5
 description: 复杂任务子 Agent 委派助手。当用户明确说“拆子 agent”“并行 agent”“交给 explorer/worker”，或任务涉及复杂排查、找全调用链、影响面分析、根因定位、完整链路、多模块/多仓库/多文档/多日志/多数据源对照，包含多个可独立调查、实现或验证的子问题，预计主线程会被大量输出或上下文拖慢时必须触发；用于先做委派判断、拆分任务、约定子 Agent 边界并整合结果。不要因单文件、单方法、少量 rg 或不可并行的小任务触发。
 tags: [delegation, subagent, parallel, investigation, context]
+deprecated: true
+deprecated_in: "0.25.10"
+deprecated_reason: "通用委派流程由平台的子 Agent 工具及其使用规则覆盖"
 ---
 
 # Agent Delegation

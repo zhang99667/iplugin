@@ -1,3 +1,8 @@
+## [0.25.10] - 2026-12-28
+### Deprecated
+- 将 `best-of-web` 整体归档至 `deprecated-skills/`，从 Claude Code 和 Codex 的活跃入口移除。
+- 将 `delegated-search` 整体归档至 `deprecated-skills/`，通用委派使用平台的子 Agent 工具。
+
 ## [0.25.9] - 2026-12-25
 ### Added
 - device-test 在手百广告抓包说明中补充打点和计费的认法：打点看 `als.baidu.com/clog/clog` 的 `da_page`、`da_type`、`da_area`；计费跳转按点击时间对照 `m.baidu.com/baidu.php`，不要把计费域名预设成固定值

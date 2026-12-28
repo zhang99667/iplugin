@@ -6,6 +6,8 @@
 | --- | --- | --- | --- |
 | `session-rename` | `0.22.11` | Codex 与 Claude telemetry 均无实际任务命中，且能力仅适用于 Claude Code 会话标题 | 需要标题时直接给出标题建议；需要自动化时按当时平台能力重新设计 |
 | `commercial-sql-writer` | `0.24.5` | 商业 SQL 口径迁移到 SQL Workspace，退出通用插件分发 | SQL Workspace 的 `skills/commercial-sql-writer` |
+| `best-of-web` | `0.25.10` | 公开网页调研可直接使用平台联网搜索 | 直接要求联网检索，优先一手来源并附出处 |
+| `delegated-search` | `0.25.10` | 通用委派流程由平台的子 Agent 工具及其使用规则覆盖 | 直接要求用子 Agent 并行处理可独立完成的子任务 |
 
 ## 归档约束
 

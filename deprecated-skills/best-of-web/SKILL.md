@@ -3,6 +3,9 @@ name: best-of-web
 version: 0.1.3
 description: 命令式联网精选助手。仅当用户通过 /best-of-web slash command 显式调用时触发，用于从公开互联网筛选高质量来源、核验证据并综合回答。不要因自然语言里的“找权威资料”“最佳实践”“结合互联网”“best of web”等普通表达自动触发；这些表达只有出现在 /best-of-web 命令参数中才使用本技能。
 tags: [best-of-web, web, internet, research, curation, sources]
+deprecated: true
+deprecated_in: "0.25.10"
+deprecated_reason: "公开网页调研可由平台联网搜索完成，原有流程保留为历史快照"
 ---
 
 # Best Of Web

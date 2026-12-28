@@ -950,10 +950,6 @@ def check_current_trigger_text(codex: dict[str, Any] | None) -> CheckResult:
         if path.is_file() and "/htmlreport" in read_text(path):
             result.details.append(f"{rel(path)} should use /html-report instead of /htmlreport")
 
-    best_of_web = SKILLS_DIR / "best-of-web" / "SKILL.md"
-    if best_of_web.is_file() and "命令文件" in read_text(best_of_web):
-        result.details.append(f"{rel(best_of_web)} should not reference removed command files")
-
     if codex is None:
         result.details.append("Skipped Codex defaultPrompt checks because Codex manifest could not be loaded")
         return result
@@ -967,14 +963,6 @@ def check_current_trigger_text(codex: dict[str, Any] | None) -> CheckResult:
         if not isinstance(prompt, str):
             result.details.append(f"{rel(CODEX_MANIFEST)} interface.defaultPrompt entries must be strings")
             continue
-        lower_prompt = prompt.lower()
-        if (
-            ("互联网上最优秀" in prompt or "best of web" in lower_prompt or "联网精选" in prompt)
-            and not prompt.startswith("/best-of-web")
-        ):
-            result.details.append(
-                f"{rel(CODEX_MANIFEST)} best-of-web defaultPrompt must start with /best-of-web: {prompt!r}"
-            )
         if "/htmlreport" in prompt:
             result.details.append(f"{rel(CODEX_MANIFEST)} defaultPrompt should use /html-report: {prompt!r}")
 
