@@ -1,6 +1,6 @@
 # iPlugin
 
-toolbox — 代码阅读、爱迪生答题题库、结构化询问、Android/iOS 真机测试与排障、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
+toolbox — 代码阅读、爱迪生答题题库、结构化询问、Android/iOS/鸿蒙真机测试与排障、组件化 HTML 报告生成、图片/视频证据预览、支持复制交接与 Agent 处理回执的离线批注模式、SVG 技术图生成、HTML 转 Markdown、通用图片生成、SQL 实验替换、DataPilot SQL 跑数结果闭环、商业 AB 透视表生成、项目/需求总结、Obsidian 分模式写作与编辑审校、iCafe 交付归档、矩阵差异化标记、物料优先实验兜底开关、Karpathy 编码准则、MGIT/EasyBox 多仓辅助、xbuild 源码自动补开、Codex CLI 本地会话导出的个人研发工作流通用插件。
 
 ## 仓库顶层目录结构
 
@@ -37,7 +37,7 @@ iplugin/
 | `code-reading` | 逐步详解代码执行链路，追踪创建→初始化→注册→触发→分发全过程；EasyBox/xbuild 目标源码缺失时联动自动补开 | "带我读代码"、"从入口到触发完整讲一遍" |
 | `aidisheng-xueba` | 按已背题库匹配爱迪生考试题干和选项语义，快速输出单选/多选答案 | "爱迪生学霸"、"爱迪生考试这题选什么"、"帮我答爱迪生题库" |
 | `ask-user-question` | 把阻塞性决策、提交前确认、风险操作确认整理成结构化选择题，交给 AskUserQuestion / request_user_input | `/ask-user-question 这个 UI 改动应该怎么做`、"提交前让我确认" |
-| `device-test` | 覆盖 Android/iOS 真机排障、断点、抓包、设备操作和按 case 验收。平台命令按需读取；验收任务采证并生成 HTML 报告，排障任务交付结论与证据 | "抓包并打断点查 iOS 真机问题"、"帮我操控 Android 复现这个问题"、"按这些用例测一遍并生成验收报告"、"用 mitmproxy 换实验配置" |
+| `device-test` | 覆盖 Android、iOS、鸿蒙真机排障、断点、抓包、设备操作和按 case 验收。平台命令按需读取；验收任务采证并生成 HTML 报告，排障任务交付结论与证据 | "抓包并打断点查 iOS 真机问题"、"帮我操控 Android 复现这个问题"、"操控鸿蒙手机复现问题"、"按这些用例测一遍并生成验收报告"、"用 mitmproxy 换实验配置" |
 | `html-report` | 按内容独立设计离线单文件 HTML，复用重点行高亮、逐段解释的 Diff、表格、胶囊和 IDE 定位，按需加入提示块、步骤、前后对比、图片灯箱、目录、Tabs、排序与多版本 Review Workspace。支持离线批注、交接回执和发布版导出。[组件展示页](skills/html-report/assets/component-gallery/component-gallery.html) | "整理成 HTML 报告"、"复用两方/三方 Review Workspace"、"给这个 HTML 加批注模式"、"按 HTML 内嵌批注更新报告"、`/html-report` |
 | `svg-tech-diagram` | 为技术长文、HTML 报告、架构说明和代码链路生成有主次层级的 SVG 技术图，按信息关系选择图型，并在实际嵌入宽度检查文字、连线和布局 | "画 SVG 图"、"配张架构图"、"生成技术示意图"、"公众号配图" |
 | `html2md` | 用标准库脚本把本地 HTML、`file://` 页面或粘贴的 HTML 内容转换成 Markdown | "HTML 转 MD"、"file:///... 输出成 md"、"把这个 HTML 报告转 Markdown" |
@@ -54,7 +54,7 @@ iplugin/
 | `mgit` | 百度 MGIT 多仓状态、分支、仓库范围和中间态诊断；执行前预检 Ruby/gem/colored2 等启动依赖；支持结合 EasyBox/xbuild `overlay` / `local` 配置判断开发分支上车和 master 合入时的源码模式范围；多仓写操作需确认 | "整体看一下这套工程状态"、"根据这些改动更新 EasyBox overlay/local" |
 | `xbuild-open-source` | 反查 EasyBox/xbuild 模块映射；显式要求开源码或其他代码任务发现源码缺失时，自动最小补个人 local 配置、精确同步唯一目标仓并继续原任务 | "帮我打开这个 xbuild 仓库源码模式"、"带我读这段代码，缺源码就自动开" |
 | `codex-session-export` | 将 Codex CLI 本地持久化会话或 `codex exec --json` 事件流导出为 Markdown；当前不解析其他 Agent 的会话格式 | "导出当前 Codex 会话"、"把这个 codex exec 任务保存成 Markdown" |
-| `render-tool-material-finder` | 在 Render Tool 中查原生物料或实时物料：`/nativeadsMetimaterial` 支持按产品线、`src`、`PlaceId`、`mts`、特征和关键字查已收录元数据，复用已登录浏览器会话走只读 API，内置样式/字段映射速查表，并可交付可直达物料详情/实况预览的完整页面链接；`/trace` 用于实时抽样或最近 48 小时 cuid 查询 | "用 Render Tool 找物料"、"按 ideaId 查物料"、"查 placeId 对应的 mtid"、"原生物料查询"、"16518 是什么样式" |
+| `render-tool-material-finder` | 在 Render Tool 中查原生物料、实时物料和 Workbox 测试物料：`/nativeadsMetimaterial` 支持按产品线、`src`、`PlaceId`、`mts`、特征和关键字查已收录元数据，复用已登录浏览器会话走只读 API，内置样式/字段映射速查表，并可交付可直达物料详情/实况预览的完整页面链接；`/trace` 用于实时抽样或最近 48 小时 cuid 查询；`/workbox` 支持查看渲染返回、连接/切换/断开设备测试桩 | "用 Render Tool 找物料"、"Workbox 换物料并连接测试桩"、"按 ideaId 查物料"、"查 placeId 对应的 mtid"、"16518 是什么样式" |
 
 ## Deprecated Skills
 

@@ -199,6 +199,8 @@ GET https://render.baidu-int.com/api/getPlaceMap?from=placeId&to=shortPlaceName_
 | `isDeeplink` | `0=否`，`1=是` |
 | `renderType`（前端展示切换） | `3=通用路由`，`9=不请求render`，其余显示“默认” |
 
+- Workbox 的 `workbox-render-response.osType` 与上面的 NativeAds `OSNAME_MAP` 不一定是同一套取值：2026-12-28 已核实存在不一致样本。选目标渲染返回时以当前 Workbox 的返回分组和实际设备命中的 `placeId` 为准，不要直接套用本表的 `osType` 编码。
+
 ## 容易混淆的字段
 
 | 名称 | 归属/含义 | 不要混淆 |

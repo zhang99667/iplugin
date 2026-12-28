@@ -1,3 +1,20 @@
+## [0.25.12] - 2026-12-28
+### Added
+- device-test 新增鸿蒙真机操作参考 `platform-harmonyos.md`：`hdc` 设备发现与多设备选择、`aa` 启停应用、`uitest` 截屏/控件树/输入事件，以及截图和动图取证
+
+### Changed
+- device-test Skill 从 `0.3.1` 升到 `0.3.2`，入口、架构和证据文档补充鸿蒙平台支持
+- 插件版本从 `0.25.11` 升到 `0.25.12`
+
+## [0.25.11] - 2026-12-28
+### Added
+- render-tool-material-finder 新增 `/workbox` 渲染物料与设备测试桩操作：读取输入物料和渲染返回，按设备连接/切换/断开 `connect-stub` / `disconnect-stub`，并通过 `updateStubMap` 核对当前桩
+- 新增 `references/render-tool-workbox.md`，记录 Workbox API、渲染返回字段、输入物料与渲染返回的对应关系、`fragmentMap` 处理、2 小时桩有效期和收尾规则
+
+### Changed
+- render-tool-material-finder Skill 从 `0.3.7` 升到 `0.3.8`，补充 Workbox 的 `osType` 与 NativeAds `OSNAME_MAP` 存在差异的提醒
+- 插件版本从 `0.25.10` 升到 `0.25.11`
+
 ## [0.25.10] - 2026-12-28
 ### Deprecated
 - 将 `best-of-web` 整体归档至 `deprecated-skills/`，从 Claude Code 和 Codex 的活跃入口移除。

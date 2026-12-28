@@ -11,6 +11,7 @@ skills/device-test/
     ├── architecture.md
     ├── debugger-and-evidence.md
     ├── platform-android.md
+    ├── platform-harmonyos.md
     ├── platform-ios.md
     ├── proxy-config.md
     └── business/
@@ -25,7 +26,7 @@ skills/device-test/
 | --- | --- | --- |
 | 入口与公共流程 | 触发范围、排障/验收/对照模式、通用步骤、跨平台约束和引用导航 | `SKILL.md` |
 | 通用排障方法 | 断点布置、操作时间线、网络与界面证据的关联、链路判断 | `references/debugger-and-evidence.md` |
-| 平台操作 | 设备发现、启动、交互、调试器、系统日志、截图和录屏命令 | `references/platform-android.md`、`references/platform-ios.md` |
+| 平台操作 | 设备发现、启动、交互、调试器、系统日志、截图和录屏命令 | `references/platform-android.md`、`references/platform-harmonyos.md`、`references/platform-ios.md` |
 | 代理工具 | mitmproxy、Charles 的启动、回放和抓包操作 | `references/proxy-config.md` |
 | 业务知识 | 业务接口、字段含义、实验口径、场景规则和已验证观察 | 有主题后放入 `references/business/<domain>.md` |
 

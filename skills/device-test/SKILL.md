@@ -1,8 +1,8 @@
 ---
 name: device-test
-version: 0.3.1
-description: 协助开发者做 Android 或 iOS 真机测试与排障。用户要求跑真机用例、抓包、打断点、操控手机、复现线上问题、对照版本或生成验收报告时使用。
-tags: [device-test, android, ios, automation, adb, xcrun, devicectl, lldb, xctest, proxy, mitmproxy, charles, acceptance, evidence, html-report]
+version: 0.3.2
+description: 协助开发者做 Android、iOS 或鸿蒙真机测试与排障。用户要求跑真机用例、抓包、打断点、操控手机、复现线上问题、对照版本或生成验收报告时使用；提到鸿蒙、HarmonyOS、hdc、uitest 时也适用。
+tags: [device-test, android, ios, harmonyos, hdc, uitest, automation, adb, xcrun, devicectl, lldb, xctest, proxy, mitmproxy, charles, acceptance, evidence, html-report]
 ---
 
 # 真机测试与排障
@@ -22,7 +22,7 @@ tags: [device-test, android, ios, automation, adb, xcrun, devicectl, lldb, xctes
 ## 通用流程
 
 1. **定范围**：确认设备、应用版本、入口、复现步骤和预期结果。验收任务才展开完整 case 矩阵。
-2. **看平台**：按目标设备读取 [Android 操作](references/platform-android.md) 或 [iOS 操作](references/platform-ios.md)。
+2. **看平台**：按目标设备读取 [Android 操作](references/platform-android.md)、[iOS 操作](references/platform-ios.md) 或 [鸿蒙操作](references/platform-harmonyos.md)。
 3. **准备观测**：需要代理或回放时读取 [代理配置](references/proxy-config.md)。按需选择断点、日志和屏幕采集方式，避免无关采集。
 4. **建立干净时间窗**：记录设备和应用状态，清理与本次操作有关的旧日志或旧抓包；启动采集后再执行动作。
 5. **逐步复现**：一次只执行一个有明确预期的动作。记录动作时间、界面变化、断点命中、请求和响应。

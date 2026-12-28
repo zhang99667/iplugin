@@ -1,6 +1,6 @@
 # 断点与证据关联
 
-适用于 Android 和 iOS 的真机排障。调试器的连接方式按 [Android 操作](platform-android.md) 或 [iOS 操作](platform-ios.md) 选择。
+适用于 Android、iOS 和鸿蒙真机排障。设备操作方式按 [Android 操作](platform-android.md)、[iOS 操作](platform-ios.md) 或 [鸿蒙操作](platform-harmonyos.md) 选择。
 
 ## 断点布置
 
@@ -47,4 +47,5 @@
 - 请求结论记录实际 host、path、method、status 和判断所需字段。无需复制无关完整 body。
 - 预期不发请求时，记录操作前后的观察时间窗，并保留该窗口的抓包证据。
 - 原始抓包和设备日志可能含敏感字段，只在本轮证据目录保存。对外报告隐藏令牌、Cookie、个人数据和无关业务字段。
+- 动态图片、GIF 或短暂动画要在目标区域连续采多张截图并比较；单帧截图只能证明图片加载，不能证明动画在播放。
 - HTML 验收报告中的过程性视觉证据需附关键帧。排障结论可在用户要求简洁时直接给关键证据路径，不强制展开全部原始材料。

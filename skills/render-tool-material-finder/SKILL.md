@@ -1,29 +1,31 @@
 ---
 name: render-tool-material-finder
-version: 0.3.7
-tags: [render-tool, trace, nativeads, material, browser, edge, chrome, api]
-description: 用于在 Render Tool 中查找和核验广告物料：用 /trace 按 cuid 或片段信息查最近 48 小时，用 /nativeadsMetimaterial 按产品线、src、placeId、样式、特征或关键字检索原生物料元数据，并优先复用已登录浏览器会话走只读 API 快路径。用户提到 Render Tool、rendertool、render tool、Render Tool 的 trace 页面、实时物料直达、原生物料查询、找物料、查物料、查样式或实况预览时使用；只负责浏览器侧查询与核验，不替代 SQL 或 DataPilot。
+version: 0.3.8
+tags: [render-tool, workbox, stub, trace, nativeads, material, browser, edge, chrome, api]
+description: 用于在 Render Tool 中查找、核验和切换广告物料：用 /trace 按 cuid 或片段信息查最近 48 小时，用 /nativeadsMetimaterial 检索原生物料元数据，用 /workbox 查看渲染返回并连接、切换或断开设备测试桩，优先复用已登录浏览器会话走 API 快路径。用户提到 Render Tool、rendertool、render tool、Workbox、连接桩、换物料、trace 页面、实时物料直达、原生物料查询、找物料、查物料、查样式或实况预览时使用；不替代 SQL 或 DataPilot。
 ---
 
 # Render Tool Material Finder
 
-在用户已登录的 Edge 中操作 Render Tool，找到符合条件的物料，并帮助用户查看关键字段与实况预览。先按目标选对页面，再读取对应参考：
+在用户已登录的 Edge 中操作 Render Tool，找到符合条件的物料、核验关键字段，或给已绑定设备切换测试物料。先按目标选对页面，再读取对应参考：
 
 | 目标 | 页面 | 参考 |
 | --- | --- | --- |
 | 先查样式、产品线、特征、字段或 `cmatch` 对照 | — | [编码与字段速查](references/render-tool-mappings.md) |
 | 按 cuid / 片段信息查最近 48 小时并创建检索任务 | `/trace`（实时物料直达） | [render-tool-trace-ui.md](references/render-tool-trace-ui.md) |
 | 查现有的原生物料配置，按产品线、`src`、`PlaceId`、样式、特征等找 `mtid`、模板和请求字段 | `/nativeadsMetimaterial`（原生物料查询） | [API 快路径](references/render-tool-nativeads-api.md) · [界面操作](references/render-tool-nativeads-ui.md) |
+| 查看某个工作台的输入物料、渲染返回，给已绑定设备连接、切换或断开测试桩 | `/workbox?id=...`（渲染工作台） | [Workbox 物料与测试桩](references/render-tool-workbox.md) |
 
-`/metimaterial`（物料查询）和 `/nadMaterialPreview`（原生生成物料预览）是另外两个工具，表单、返回字段和行为不同，不要混用本 Skill 中两个入口的操作规则。
+`/metimaterial`（物料查询）、`/nadMaterialPreview`（原生生成物料预览）和 `/workbox`（渲染物料与测试桩）是不同的工具，表单、返回字段和行为不同，不要混用。
 
 用户给出中文样式名、数字 `mts`、产品线、`feature`、`cmatch` 或容易混淆的 ID 时，先查 [render-tool-mappings.md](references/render-tool-mappings.md)。样式名称和分组、产品线编码、常用特征已有集中对照；`cmatch` 属于广告位映射而不是样式，不要每次从单条样本重新推导。对照表是已核实快照，当前上下文能否选到某个值仍以页面下拉或接口结果为准。
 
 ## 边界
 
-- 适用于用户提供 `ideaId`、`placeId`、创意 ID、广告位、样式 ID、cuid、标题等特征，想在 Render Tool 中找示例或核对命中的场景。
+- 适用于用户提供 `ideaId`、`placeId`、创意 ID、广告位、样式 ID、cuid、标题等特征，想在 Render Tool 中找示例、核对命中，或要在 `/workbox` 查看渲染返回、切换设备测试桩的场景。
 - 不使用 `/trace` 的“抽样 / 根据物料特征查询”（包括简单模式和手动字段）。实测该模式可能长时间停在“运行中 / 特征抓取可能耗时较长”且无结果；需要看最近 48 小时时只用“全量 cuid 查询”或“抽样 / 片段信息”，条件不足就说明限制并停，不创建该模式任务，也不跟进或重试已有同类任务。
 - `/nativeadsMetimaterial` 直接查询已收录的 NativeAds 物料元数据，不创建后台任务、没有日期范围，也不是实时曝光统计；结果表示库里有这条记录，不代表某时段的曝光或在线状态。其索引也可能滞后于线上最新物料；查不到只表示当前索引条件下未命中，不能据此断言物料不存在、没有投放或没有曝光。
+- `/workbox` 的渲染返回可以连接成设备测试桩；连接、切换和断开桩会改变设备当前状态，只在用户明确要求时执行。读取 `workbox-render-material` / `workbox-render-response` 是只读的，不要把它和连接操作混为一谈。
 - 数据时效取舍：`/nativeadsMetimaterial` 是同步查询，通常适合快速查已收录的稳定配置；`/trace` 的数据延迟可能更低、更接近实时，但需要创建任务并可能排队或等待，且受其时间范围和抽样模式限制。需要确认最新状态时，不要只凭 NativeAds 的空结果或旧记录下结论，应优先按场景使用 `/trace` 并核对请求时间。
 - 只有用户明确要求查询时才在 `/trace` 创建新的查询任务。只讨论界面、写 SQL、解释字段或查看已有任务时不提交；`/nativeadsMetimaterial` 的“查询”是同步只读检索，在用户明确要查物料时可直接执行。
 - 不把页面中的完整请求、响应、cuid、baiduId、设备标识、IP 或链接原样写进仓库；默认只报告完成目标所需的字段。
@@ -71,6 +73,16 @@ description: 用于在 Render Tool 中查找和核验广告物料：用 /trace �
 7. `cmatch` 不是 NativeAds 表单里的筛选项。它是广告位/场景一侧的编码（`getPlaceMap` 中的 `mingtouCmatch`），同一个值会对应多个 `placeId`，页面没有静态“cmatch → 中文名”全表。已知 `placeId` 或要解释某个 `cmatch` 时，按 [映射速查](references/render-tool-mappings.md) 读取 `/api/getPlaceMap`；需要核对某条候选是否满足“719”这类条件时，仍要在该候选详情或“实况预览”里验证。样式和视频特征只能缩小候选，不能据此断言所有同 `mts` 记录都满足该条件。
 8. 用户说“找一个给我看看 / 测试一下 / 返回这个页面”时，默认交付完整可打开的 `/nativeadsMetimaterial?...` 页面地址，而不是只给 `_id`。把已核验的 `product`、`src`、`mts`、`placeId` 等条件放在 URL 中，并加 `mtModalVisible=is_1&mtId=<_id>` 直接打开“物料详情”；只要列表时用 `is_0`。返回前实际打开确认弹窗和目标标签页可用。
 9. NativeAds 页面没有已确认的素材下载或批量导出功能；“实况预览”提供二维码、实况链接和设备连接入口。用户说的“链接设备”通常是该标签页设备选择栏里的圆圈加号，不是独立文字按钮；可以指出位置，但不要在未获要求时实际连接设备。不要声称页面提供图片、视频或 Excel 导出。完整字段映射、标签含义、详情页四个标签及分页/请求行为见参考。
+
+## `/workbox` 渲染物料与设备测试桩
+
+用户给出 `/workbox?id=...` 链接，或要求在某个工作台查看输入物料、渲染返回、切换物料、连接或断开设备测试桩时，先读 [Workbox 物料与测试桩](references/render-tool-workbox.md)。
+
+- 读取输入物料用 `/api/workbox-render-material`，读取可连接的渲染返回用 `/api/workbox-render-response`；连接设备时选择渲染返回，不要把输入物料的 `_id` 当渲染返回 `_id`。
+- `connect-stub` 的 `res.sourceId` 填渲染返回的 `_id`；连接前确认目标设备的 `osType`、`placeId` 和 `cuid`/`baiduid`，切换物料时先断开旧桩。
+- `connect-stub` / `disconnect-stub` 有副作用，只在用户明确要求连接、切换或断开时调用；`updateStubMap` 是核对当前生效桩的可靠依据。
+- 连接成功后，桩只对之后新的广告请求生效；已经加载的响应或页面不会自动替换。没有生效时先确认客户端重新请求了对应广告位，不要默认冷启。
+- 测试完成后按用户要求断开桩；不要把完整请求/响应、Cookie、token、设备 `cuid`/`baiduid` 或设备链接写进仓库和回复。
 
 ## `/trace` 实时物料直达查询
 
