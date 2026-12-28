@@ -1,3 +1,8 @@
+## [0.25.13] - 2026-12-28
+### Changed
+- render-tool-material-finder Skill 从 `0.3.8` 升到 `0.3.9`：已知 `ideaId` 先查 NativeAds 已入库元数据；如果未命中且用户正在找物料、最近状态或可查看 URL，直接回退 `/trace` 的“抽样 / 片段信息”，用同一 `ideaId` 和已知 `placeId` 查最近窗口，不再把已入库 0 条当作物料不存在
+- 插件版本从 `0.25.12` 升到 `0.25.13`
+
 ## [0.25.12] - 2026-12-28
 ### Added
 - device-test 新增鸿蒙真机操作参考 `platform-harmonyos.md`：`hdc` 设备发现与多设备选择、`aa` 启停应用、`uitest` 截屏/控件树/输入事件，以及截图和动图取证
