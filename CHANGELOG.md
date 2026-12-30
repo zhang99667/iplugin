@@ -1,3 +1,11 @@
+## [0.26.0] - 2026-12-30
+### Added
+- 新增 `mit-proxy` Skill（`0.1.0`）：只负责 mitmproxy 与设备到代理的网络链路，零业务 mock 逻辑；封装标准库脚本 `mit_proxy.py`（`start`/`restart`/`stop`/`status`/`connect-phone`/`verify`）与响应索引 addon `flow_export.py`，内置 `launchctl` 常驻托管、隔离 `confdir` 复用 CA、`connection_strategy=lazy`、`stream_large_bodies=64k`、系统联网探测域名默认透传、`::` 分隔的 `map_local` 参数、防 `NO_PROXY` 绕过的自检，以及“先恢复手机代理再停代理”的安全停止顺序；附 16 个单元测试（含零业务字符串边界检查）和纯代理排障参考
+
+### Changed
+- `device-test` Skill 从 `0.3.2` 升到 `0.4.0`：mitmproxy 启动、`map_local`、流式转发、抓包工具与设备代理链路剥离给 `mit-proxy` skill；原 `proxy-config.md` 中的手百广告实验、`data.sign`、冷启顺序和打点计费业务说明迁入 `references/business/baidu-ads.md`，`proxy-config.md` 只保留调用 `mit-proxy` 的交接契约与 Charles CLI 非 mitmproxy 备选；`architecture.md` 与平台文档链接同步更新
+- 插件版本从 `0.25.15` 升到 `0.26.0`（累计 skill 计数第二位 +1、第三位归零）
+
 ## [0.25.15] - 2026-12-30
 ### Fixed
 - `render-tool-material-finder` 升至 `0.4.0`，按查询目标、时间与必填条件选择 NativeAds 或 Trace，区分样本搜索和逐项核对，核实同一广告内的创意、广告位、样式和 `cmatch`。

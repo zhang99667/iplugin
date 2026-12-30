@@ -1,8 +1,8 @@
 ---
 name: device-test
-version: 0.3.2
-description: 协助开发者做 Android、iOS 或鸿蒙真机测试与排障。用户要求跑真机用例、抓包、打断点、操控手机、复现线上问题、对照版本或生成验收报告时使用；提到鸿蒙、HarmonyOS、hdc、uitest 时也适用。
-tags: [device-test, android, ios, harmonyos, hdc, uitest, automation, adb, xcrun, devicectl, lldb, xctest, proxy, mitmproxy, charles, acceptance, evidence, html-report]
+version: 0.4.0
+description: 协助开发者做 Android、iOS 或鸿蒙真机测试与排障。用户要求跑真机用例、抓包、打断点、操控手机、复现线上问题、对照版本或生成验收报告时使用；提到鸿蒙、HarmonyOS、hdc、uitest 时也适用。其中 mitmproxy 代理本身的启动、map_local、流式转发、抓包导出和代理链路排障由 mit-proxy skill 执行。
+tags: [device-test, android, ios, harmonyos, hdc, uitest, automation, adb, xcrun, devicectl, lldb, xctest, proxy, acceptance, evidence, html-report]
 ---
 
 # 真机测试与排障
@@ -23,7 +23,7 @@ tags: [device-test, android, ios, harmonyos, hdc, uitest, automation, adb, xcrun
 
 1. **定范围**：确认设备、应用版本、入口、复现步骤和预期结果。验收任务才展开完整 case 矩阵。
 2. **看平台**：按目标设备读取 [Android 操作](references/platform-android.md)、[iOS 操作](references/platform-ios.md) 或 [鸿蒙操作](references/platform-harmonyos.md)。
-3. **准备观测**：需要代理或回放时读取 [代理配置](references/proxy-config.md)。按需选择断点、日志和屏幕采集方式，避免无关采集。
+3. **准备观测**：需要 mitmproxy 代理、回放或抓包时，调用 `mit-proxy` skill 负责代理生命周期、`map_local`、流式转发、抓包导出与设备代理链路；本 Skill 负责准备业务 mock 文件、URL 规则和调用后的业务验证，衔接方式见 [代理联调说明](references/proxy-config.md)。按需选择断点、日志和屏幕采集方式，避免无关采集。
 4. **建立干净时间窗**：记录设备和应用状态，清理与本次操作有关的旧日志或旧抓包；启动采集后再执行动作。
 5. **逐步复现**：一次只执行一个有明确预期的动作。记录动作时间、界面变化、断点命中、请求和响应。
 6. **交叉判断**：按 [断点与证据关联](references/debugger-and-evidence.md) 区分入口未触发、分支未进入、请求未发出、抓包漏观测、服务端失败和界面未更新。

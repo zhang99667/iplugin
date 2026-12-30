@@ -1,115 +1,69 @@
-# 代理配置
+# 代理联调说明（业务侧交接与备选）
 
-这一步只准备本轮流量。规则改完并确认生效后，回到 SKILL 的设备操控步骤，不要把点按、启动应用和验收报告写在这里。
+本页说明 `device-test` 在联调中怎么准备输入、调用 `mit-proxy` skill，以及怎么读回代理证据。mitmproxy 的启动参数、进程托管、手机代理链路与安全恢复只由 `mit-proxy` skill 维护，这里不复制命令细节。
 
-两个代理都只走终端或 CLI。Charles 的配置方式是 `--config` 冷启动，不是打开窗口改规则，也不用 Computer Use 点界面。
+## 职责分界
 
-测试实例使用独立端口和独立数据目录。默认不要占用 `8888`，也不要改 Mac 系统代理。不要改用户正在使用的日常配置。证书、控制密码和完整抓包只留在本轮临时目录。
+- **交给 `mit-proxy` skill 的**：mitmproxy 启停与重启、端口冲突保护、`map_local` 回放、流式大响应转发、CA 与联网探测透传、抓包落盘与响应导出、Android 手机 Wi-Fi / `adb reverse` 代理接入、`stop` 时先恢复手机原代理再停进程。
+- **留在 `device-test`（或对应业务文档）的**：本地 mock 文件生成哪些字段、开关值与版本字段怎么改、改完配置要不要冷启以及冷启几次、业务接口参数核对、打点与计费口径、最终测试结论。
 
-手机代理指向 Mac 的 Wi-Fi IPv4 和本轮端口，两端在同一个测试 Wi-Fi。只看到 `CONNECT`、TLS 错误或空响应体时，先核对 Wi-Fi、端口、手机 IP、证书和 Debug 包是否允许抓包。
+具体业务主题见对应文档；当前手百广告实验、物料和打点计费口径见 [手百广告联调业务说明](business/baidu-ads.md)。新增其他业务主题时在 `references/business/<domain>.md` 新建，不把业务段落加回本文件。
 
-结束时只停本轮进程。需要留会话时，退出前用本轮实例自己的导出，不从日常窗口里翻。
+## 调用 `mit-proxy` 的交接契约
 
-## 怎么选
+### 1. 业务侧先备好本地文件
 
-- 优先 mitmproxy。一条规则是一个字符串：`|URL|本地文件`。agent 改这一行即可，不用写 XML，也不用操作窗口。
-- Charles 只作备份。只有用户明确指定 Charles，或 `command -v mitmdump` 没有结果时才用。用了就只走 `--config` 冷启动，不要打开 Charles 窗口，也不要改用 Computer Use。
-- 本轮已经用其中一个跑起来后，不要中途换另一个。要换就停掉当前实例，用新代理完整启动，并说明之前的会话不能当作这次的证据。
+- 文件在调用代理前生成并通过 JSON 解析校验（或目标格式本身的合法性校验）。路径用绝对路径；中文和空格路径 `mit-proxy` 脚本支持。
+- 业务要求的版本/签名等防缓存字段在生成文件时改好。代理只负责把文件字节原样返回，不会替业务刷新版本字段。
 
-先确认版本再套命令：
+### 2. 给 `mit-proxy` 的参数要点
 
-```bash
-mitmproxy --version
-/Applications/Charles.app/Contents/MacOS/Charles --version
-```
+- `--work-dir`：放在本轮证据目录下（例如 `<本轮证据目录>/mitm/`），不同轮次或并行实例分开目录。
+- `--port`：默认 8889，显式避开 8888（Charles 常用端口）以及用户已在使用的其它代理实例；端口被占时让 `mit-proxy` 报错返回，由人决定换端口或处理占用者。
+- `--map-local`：格式是 **`URL正则::本地文件路径`**（用 `::` 分隔，不要写成原生 mitmproxy 的 `|URL|文件`，也不要写成 `URL=文件` 让 query 里的 `=` 混淆切分）。URL 是正则且包含 query 时注意收口，例如 `id=123(&|$)`，避免 `id=123` 命中 `id=1230`；正则末尾加 `$` 锚点。
+- `--save-body`：需要直接把响应 JSON 拿出来核对字段时，传入匹配目标接口 URL 的正则，响应体会导出到 `<work-dir>/bodies/` 并在 `flows.jsonl` 里记录 `body_file`。
+- 手机接入：Android 优先 `--mode auto`（自动测 Wi-Fi 可达性，不可达时回退 USB `reverse`）；要走线上不映射的接口不写进 `--map-local`。
+- 授权边界：回放改响应、设置手机代理、清理应用数据、强杀冷启应用都属于改变测试状态的操作，按用户授权执行。
 
-本文核对过 mitmproxy 12.x 的 `--map-local`，以及 Charles 5.2.3 的 `--config`、`--data`、`--headless`。版本更低时先停下来说明，不要猜参数。
+### 3. 验证与业务生效顺序
 
-## mitmproxy
+1. 调 `mit-proxy start` 启动代理并接入手机（或在接入前先用 `verify` 在 Mac 侧自检）。
+2. 调 `mit-proxy verify`：对回放接口用 `--expect-map <URL>` 确认代理实际返回的字节与本地文件 SHA-256 一致；对有流式媒体的场景用 `--stream-check <URL>` 确认流没被缓冲卡死。必要时加 `--from-phone --device <serial>` 从手机真实代理链路再验一遍。
+3. 确认代理已生效后，再按具体业务文档的冷启/生效顺序操作应用（手百广告见 [手百广告联调业务说明](business/baidu-ads.md)），并核对本次新增请求里的业务参数。
+4. 结束本轮测试时调 `mit-proxy stop --work-dir <dir>`。它会先恢复手机原代理并清理本实例的 `adb reverse`，再停止 Mac 代理。如果它返回手机离线未能恢复的 `warning`，必须把恢复手机代理的方法告诉用户。
 
-用 `mitmdump`，不要开 `mitmweb` 窗口来点规则。
+## 从 `mit-proxy` 产物核对证据
 
-```bash
-mitmdump \
-  --listen-port "$PROXY_PORT" \
-  --set confdir="$PROXY_RUN/conf" \
-  --save-stream-file "$PROXY_RUN/flows" \
-  --map-local "|https://afdconf.baidu.com/afd/platform|$PROXY_RUN/afd-platform.json"
-```
+`flows.jsonl` 每行一条 JSON 事件（无需解析 `.mitm`）：
 
-- `--set confdir` 指向本轮目录，避免写进 `~/.mitmproxy`。测试机已经信任的证书可以放进该目录。
-- 一条 `--map-local` 对应一个 URL 和一个本地文件。第一个字符是分隔符，后面是 URL 和文件路径，所以写成 `|URL|文件`。路径里有 `/` 时不要改用 `/` 当分隔符，末尾也不要再加一个分隔符。
-- URL 按正则匹配，query 也写进去。`cmd=306` 要写成 `cmd=306(&|$)`，避免命中 `cmd=3062`。
-- 某个接口要走线上时，不给它写 `--map-local`。
-- 多个接口就重复传 `--map-local`。实验、普通物料、激励物料要在同一次启动里一起声明。
-- 改规则、换文件或恢复线上时，先停掉本轮 `mitmdump`，确认端口消失，再用新参数启动。正在跑的进程不会吃进后补的参数。
-- 启动后的 flow 文件只证明这次进程。上一次进程里的请求不要算进来。
+- `event: "response"`：含 `ts`、`method`、`url`、`host`、`client_ip`、`status_code`、`content_type`、`body_bytes`、`body_streamed`、`body_file`、`error`。
+- `event: "error"`：连接或 TLS 失败的错误摘要（如证书不受信任、客户端提前断开）。
 
-本机没有 `mitmdump` 时不要安装到用户环境里，改用 Charles；两个都没有则停下来说明。
+核对业务命中时同时满足：
 
-## Charles 5.2.3
+1. `ts` 在本轮代理启动之后（用 `status` 或 `mit-proxy.json` 的 `started_at` 界定时间窗；`flows.jsonl` 在同一 `work-dir` 重启后会追加，不能混入旧进程记录）。
+2. 请求来自目标设备（多设备同时连代理时用 `client_ip` 或手机代理设置核对来源），URL/method/query 与目标接口一致。
+3. 回放场景：HTTP 200，且 `verify --expect-map` 或 `bodies/` 导出文件证明响应内容与选定 mock 文件一致；走线上场景：确认该 URL 不在 `--map-local` 规则覆盖内，且实际返回了线上响应。
+4. 原始 flow 会话文件 `<work-dir>/flows.mitm` 保留作完整复核；需要面板查看或深度回放时可用 `mitmweb` / `mitmdump -r` 读取（读取别的会话不要当作本轮新请求证据）。
 
-二进制是 `/Applications/Charles.app/Contents/MacOS/Charles`。
+代理未看到请求不等于客户端未发出请求：交叉验证要求见 [断点与证据关联](debugger-and-evidence.md)。
 
-```bash
-/Applications/Charles.app/Contents/MacOS/Charles \
-  --config "$CHARLES_RUN/charles.xml" \
-  --data "$CHARLES_RUN/data" \
-  --headless
-```
+## Charles 5.2.3 备选（非 mitmproxy 时才用）
 
-每次改配置都是一次完整冷启动：
+只有用户明确指定 Charles，或本机 `command -v mitmdump` 不存在时才用 Charles。用了 Charles 就只走终端 CLI 的 `--config` 冷启动，不打开窗口改规则，不用 Computer Use 点界面，也不要改 Mac 系统代理。
 
-1. 先生成下一份 XML，并确认里面的本地文件存在、JSON 能解析。
-2. 只退出本轮测试实例，确认进程和监听端口都消失。
-3. 用新 XML 替换本轮配置。
-4. 再用 `--config`、`--data`、`--headless` 启动，等端口可连后再操作手机。
+- 二进制：`/Applications/Charles.app/Contents/MacOS/Charles`（先用 `--version` 核对；本文核对过 Charles 5.2.3 的 `--config`、`--data`、`--headless`）。
+- 冷启动形式：
 
-正在运行的实例不会读取刚改完的 XML。窗口里点出来的规则不会进入下一次 `--config`，所以不要打开窗口补规则。终端导出不够时，只说明缺哪份导出，不用 Computer Use 去界面里看。
+  ```bash
+  /Applications/Charles.app/Contents/MacOS/Charles \
+    --config "$CHARLES_RUN/charles.xml" \
+    --data "$CHARLES_RUN/data" \
+    --headless
+  ```
 
-不要改 `~/Library/Preferences/com.xk72.charles.config`，也不要改 `~/Library/Application Support/Charles/profiles/default.cfg.xml`。需要注册信息时，只把其中的 `registrationConfiguration` 复制进本轮 XML。测试机已信任的根证书可以复制 `~/Library/Application Support/Charles/ca` 到本轮数据目录。
-
-`Map Local` 用本地文件回放。一条规则对应一个 host、path 和必要的 query。走线上的接口不写规则。
-
-Charles 5.2.3 的 query 是子串匹配。`action=feed&cmd=306` 也可能命中 `cmd=3062`。验收时再核对请求里的 `cmd` 恰好是目标值。实际 query 的参数顺序不同，或目标值后面还有参数时，用抓到的真实 query 更新匹配串。
-
-## 广告实验和物料
-
-手百广告实验响应走 `https://afdconf.baidu.com/afd/platform`。本地文件沿用线上结构：`error_code=0`、`error_message=success`，开关放在 `data.global`。以用户给出的线上响应为模板，只改本轮要验证的开关和 `data.sign`，保留其余字段。
-
-`data.sign` 是客户端判断配置有没有变化的版本号。新增或修改任何开关时都换成新值。它对应下发内容的摘要，本地 mock 不必逐字节重算；改任意一位，并保证和手机已经保存的值不同即可。值相同的时候，代理即使返回了新的 `data.global`，客户端也会跳过更新。
-
-开启组、关闭对照、恢复旧入口各自使用不同的 `data.sign`。只换广告物料、实验响应不变时，保持原来的 `sign`。
-
-| 场景 | host | path | 匹配 |
-| --- | --- | --- | --- |
-| 实验配置 | `afdconf.baidu.com` | `/afd/platform` | 无 query |
-| 普通信息流 306 | `mbd.baidu.com` | `/searchbox` | `action=feed&cmd=306`，以实际抓包为准 |
-| 激励视频 | `mbd.baidu.com` | `/newspage/api/getvideoads` | 无 query |
-
-这三项可以分别指定本地文件或走线上，并在一次启动里一起声明。换物料时保持当前实验文件和它的 `sign` 不变。
-
-这类开关在应用冷启时读取，部分开关还会留在当前进程里。代理就绪后按这个顺序做，做完再回到设备步骤进场景：
-
-1. 启动代理，只回放这一轮的实验响应。
-2. `adb shell am force-stop <包名>` 后重新启动应用，等新的 `/afd/platform` 返回。
-3. 核对响应里的 `error_code`、目标开关和 `data.sign`。
-4. 再 force-stop 并冷启一次，让新进程读取刚保存的配置。
-
-恢复线上时，去掉该 host 的回放规则并重新启动代理。确认手机拿到线上响应后，再冷启一次应用。没确认刷新成功时，写明客户端可能还留着本轮实验值。
-
-命中证据至少包含：本次启动之后的新请求、HTTP 200、响应指向选定的本地文件，以及响应 JSON 和该文件一致。走线上时确认没有本地映射。证据只看终端导出的 flow、HAR 或响应 JSON。
-
-## 手百广告打点和计费
-
-打点、计费和实验配置是三条请求。查打点或计费时不要回放这几个 host，让它们走线上，再按同一次操作的时间把请求对上。域名不是固定写死的，先看本次流量；下面是 2026-12-25 鸿蒙手百短小融合评论区首楼的抓包结果。
-
-| 用途 | 请求 | 怎么认 |
-| --- | --- | --- |
-| 打点 | `POST https://als.baidu.com/clog/clog` | 请求体里的 `da_page`、`da_type`、`da_area` |
-| 计费跳转 | `GET https://m.baidu.com/baidu.php?url=…` | HTTP 200，响应是约 400 字节的 `window.location.replace(...)` |
-| 三方监测 | 物料里的监测地址 | 域名不固定，可能在百度域名之外 |
-
-`da_type` 以当次抓包为准。这次首楼曝光是 `103`，不带 `da_area`，前后没有 `baidu.php`。点击是 `2`，`da_area` 用现有区域名，例如图片是 `image`。每次点击后 1 秒内有一条 `baidu.php`。曝光没有这条请求，不能把同时间窗里的其他请求算成计费。
-
-没看到 `baidu.php` 时，先在点击前后几秒列出全部 host，不要把计费域名预设成某一个。三方监测地址来自物料，没有站外请求不等于没有计费。留痕只写 host、path、状态码、`da_page`、`da_type`、`da_area` 和响应形态，不写账号、设备标识和落地页地址。
+- 每次改规则都是完整冷启动：先生成并校验本轮 XML（确认引用的本地文件存在、JSON 可解析）→ 只退出本轮测试实例并确认进程与端口消失 → 用新 XML 替换本轮配置 → 带 `--config`、`--data`、`--headless` 重启，端口可连后再操作手机。正在运行的实例不会读取刚改完的 XML。
+- 不改 `~/Library/Preferences/com.xk72.charles.config` 和 `~/Library/Application Support/Charles/profiles/default.cfg.xml`。需要注册信息时只把 `registrationConfiguration` 复制进本轮 XML；测试机已信任的 Charles 根证书可复制 `~/Library/Application Support/Charles/ca` 到本轮数据目录。
+- Charles 的 Map Local query 是子串匹配，例如 `id=123` 也可能命中 `id=1230`；写匹配串时注意后续参数边界，并用抓到的真实 query 核对实际请求。走线上的接口不写 Map Local 规则。
+- 本轮已经用 mitmproxy 跑起来后不要中途换 Charles；要换先完整停掉旧实例并用新代理重启，说明之前的会话不能作为本次证据。会话导出只用本轮实例自己的导出到本轮目录。
+- 遇到直播或长流疑似被代理缓冲卡顿时，先用直连对照法确认是否为代理转发问题；本 Skill 若需排查 mitmproxy 的流式缓冲差异，可借助 `mit-proxy` 的 `stream_large_bodies` 配置做对照。

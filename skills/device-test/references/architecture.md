@@ -15,10 +15,10 @@ skills/device-test/
     ├── platform-ios.md
     ├── proxy-config.md
     └── business/
-        └── <domain>.md
+        └── baidu-ads.md
 ```
 
-`business/` 在有独立业务主题需要维护时再创建，不保留空目录或占位文件。
+`business/` 在有独立业务主题需要维护时创建，不保留空目录或占位文件。
 
 ## 分层职责
 
@@ -27,14 +27,15 @@ skills/device-test/
 | 入口与公共流程 | 触发范围、排障/验收/对照模式、通用步骤、跨平台约束和引用导航 | `SKILL.md` |
 | 通用排障方法 | 断点布置、操作时间线、网络与界面证据的关联、链路判断 | `references/debugger-and-evidence.md` |
 | 平台操作 | 设备发现、启动、交互、调试器、系统日志、截图和录屏命令 | `references/platform-android.md`、`references/platform-harmonyos.md`、`references/platform-ios.md` |
-| 代理工具 | mitmproxy、Charles 的启动、回放和抓包操作 | `references/proxy-config.md` |
-| 业务知识 | 业务接口、字段含义、实验口径、场景规则和已验证观察 | 有主题后放入 `references/business/<domain>.md` |
+| 代理工具（mitmproxy） | mitmproxy 生命周期、map_local、流式转发、抓包导出、设备代理链路与安全恢复 | 独立 skill `mit-proxy`（不在本 Skill 内维护副本） |
+| 代理联调衔接 | 业务侧 mock 输入与 `mit-proxy` 的交接契约、证据回读、Charles CLI 非 mitmproxy 备选 | `references/proxy-config.md` |
+| 业务知识 | 业务接口、字段含义、实验口径、冷启生效顺序、打点计费场景规则和已验证观察 | `references/business/<domain>.md`（当前为 `baidu-ads.md`） |
 
-## 当前业务内容的处理
+## 与 mit-proxy 的协作边界
 
-现有 `proxy-config.md` 同时包含代理工具规则和手百广告实验、打点、计费的业务说明。这些内容按用户决定先保留原位，本次不搬迁、不复制。
+mitmproxy 代理能力由独立 `mit-proxy` skill 维护，`device-test` 调用它时只传递已经准备好的本地 mock 文件、URL 正则和验证目标。`mit-proxy` 不解释也不修改任何业务字段。
 
-后续增加其他业务主题时，放入对应的 `references/business/<domain>.md`，并在 `SKILL.md` 或相关参考文档的使用场景中添加链接。之后统一整理业务内容时，再把 `proxy-config.md` 中的手百专属章节迁入相应业务文档，并从代理文档保留导航链接。
+手百广告的配置结构、版本字段规则、冷启生效顺序和打点计费口径统一放在 `references/business/baidu-ads.md`；公共 `proxy-config.md` 只保留跨业务的交接流程与 Charles 备选说明，不内嵌某个 App 的接口名或业务字段。
 
 ## 后续更新规则
 

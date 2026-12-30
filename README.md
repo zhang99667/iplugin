@@ -37,7 +37,8 @@ iplugin/
 | `code-reading` | 逐步详解代码执行链路，追踪创建→初始化→注册→触发→分发全过程；EasyBox/xbuild 目标源码缺失时联动自动补开 | "带我读代码"、"从入口到触发完整讲一遍" |
 | `aidisheng-xueba` | 按已背题库匹配爱迪生考试题干和选项语义，快速输出单选/多选答案 | "爱迪生学霸"、"爱迪生考试这题选什么"、"帮我答爱迪生题库" |
 | `ask-user-question` | 把阻塞性决策、提交前确认、风险操作确认整理成结构化选择题，交给 AskUserQuestion / request_user_input | `/ask-user-question 这个 UI 改动应该怎么做`、"提交前让我确认" |
-| `device-test` | 覆盖 Android、iOS、鸿蒙真机排障、断点、抓包、设备操作和按 case 验收。平台命令按需读取；验收任务采证并生成 HTML 报告，排障任务交付结论与证据 | "抓包并打断点查 iOS 真机问题"、"帮我操控 Android 复现这个问题"、"操控鸿蒙手机复现问题"、"按这些用例测一遍并生成验收报告"、"用 mitmproxy 换实验配置" |
+| `device-test` | 覆盖 Android、iOS、鸿蒙真机排障、断点、抓包业务核对、设备操作和按 case 验收。mitmproxy 代理工具调用 `mit-proxy` skill；平台命令按需读取，验收任务采证并生成 HTML 报告，排障任务交付结论与证据 | "抓包并打断点查 iOS 真机问题"、"帮我操控 Android 复现这个问题"、"操控鸿蒙手机复现问题"、"按这些用例测一遍并生成验收报告"、"回放实验配置并跑真机验收" |
+| `mit-proxy` | 纯 mitmproxy 代理与网络转发：启动/重启/安全停止、常驻托管、`map_local`、流式大响应（`stream_large_bodies`）、联网探测域名透传、CA 复用、抓包与响应导出、Android Wi-Fi/`adb reverse` 接入及安全恢复；不含任何业务 mock 逻辑 | "起一个 mit 代理把接口 map_local 到本地文件"、"手机走 8889 代理怎么没网了"、"直播流走 mitmproxy 卡死"、"关掉 mit 代理并恢复手机网络" |
 | `html-report` | 按内容独立设计离线单文件 HTML，复用重点行高亮、逐段解释的 Diff、表格、胶囊和 IDE 定位，按需加入提示块、步骤、前后对比、图片灯箱、目录、Tabs、排序与多版本 Review Workspace。支持离线批注、交接回执和发布版导出。[组件展示页](skills/html-report/assets/component-gallery/component-gallery.html) | "整理成 HTML 报告"、"复用两方/三方 Review Workspace"、"给这个 HTML 加批注模式"、"按 HTML 内嵌批注更新报告"、`/html-report` |
 | `svg-tech-diagram` | 为技术长文、HTML 报告、架构说明和代码链路生成有主次层级的 SVG 技术图，按信息关系选择图型，并在实际嵌入宽度检查文字、连线和布局 | "画 SVG 图"、"配张架构图"、"生成技术示意图"、"公众号配图" |
 | `html2md` | 用标准库脚本把本地 HTML、`file://` 页面或粘贴的 HTML 内容转换成 Markdown | "HTML 转 MD"、"file:///... 输出成 md"、"把这个 HTML 报告转 Markdown" |

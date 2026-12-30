@@ -20,7 +20,7 @@ HDC="${HDC:-/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/too
 "$HDC" -t "$DEVICE" shell aa start -a <ability-name> -b <bundle-name>
 ```
 
-- 只在需要重启应用时 force-stop。全局实验配置变更是否需要冷启按 [代理配置](proxy-config.md) 的规则处理；不要把每次操作都强杀或冷启当作默认动作。
+- 只在需要重启应用时 force-stop。全局配置变更后是否需要冷启，按 [代理联调说明](proxy-config.md) 指向的对应业务规则处理；不要把每次操作都强杀或冷启当作默认动作。
 
 ## 操控界面
 

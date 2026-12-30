@@ -1,0 +1,4 @@
+interface:
+  display_name: "MIT Proxy"
+  short_description: "纯 mitmproxy 代理、映射、抓包与链路恢复"
+  default_prompt: "Use $mit-proxy to start a mitmproxy proxy, map a URL to a local file, verify it, and safely restore device networking when stopping."

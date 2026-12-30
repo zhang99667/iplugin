@@ -7,7 +7,7 @@
 - 用 `adb devices -l` 确认在线设备。多台设备时后续命令都加 `-s <serial>`。
 - 先确认目标包名、应用版本、入口和用例。不要用另一个入口的结果代替目标链路。
 - 普通启动使用 `adb shell monkey -p <package> 1` 或项目提供的启动方式。scheme 入口使用 `adb shell am start -a android.intent.action.VIEW -d '<scheme>'`。
-- 仅在本轮需要重启应用时执行 `adb shell am force-stop <package>`。代理实验配置变更后，按 [代理配置](proxy-config.md) 中的冷启顺序执行。
+- 仅在本轮需要重启应用时执行 `adb shell am force-stop <package>`。代理回放配置变更后是否需要冷启及冷启顺序，按 [代理联调说明](proxy-config.md) 指向的对应业务规则执行。
 - App 要访问 Mac 上的本地服务时执行 `adb reverse tcp:<port> tcp:<port>`。优先用设备 shell 验证服务连通，再进场景。
 
 ## 操控界面
