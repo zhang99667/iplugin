@@ -7,7 +7,7 @@
 满足以下条件时，优先直接复用浏览器已登录会话查接口：
 
 - 目标页面是 `/nativeadsMetimaterial`，不是 `/trace`；
-- 已有可用查询条件，例如 `product`、`src`、`mts`、`placeId`、`feature`、`text`；
+- 满足下文的表单必填关系，或已知同一条记录的 `product` 和 `_id` 要读详情；
 - 当前 Edge 的 Render Tool 会话有效，且执行工具能在该浏览器上下文里发同源请求或打开同源标签页。
 
 以下情况回退到 UI：
@@ -29,36 +29,44 @@ API 与页面查询的是同一类已收录 NativeAds 元数据；它不是曝�
 - 如果会话过期或权限不足，先正常打开 Render Tool 让用户在浏览器里登录一次；仍不可用就停止并说明阻塞。
 - 请求只使用相对同源地址 `/api/...`，由浏览器自动携带现有会话。`t` 只是防缓存的当前时间值，不是凭据。
 
-### 首选：能执行同源 `fetch` 的浏览器上下文
+### 构造请求和地址
 
-只有在浏览器驱动的页面上下文确实提供 `fetch` 时，才使用这种形式。不要假设所有自动化环境都支持；当前 CUA 扩展的受限 `playwright.evaluate` 就不可用。
+在支持页面脚本的环境，可把 [nativeads.js](../scripts/nativeads.js) 的声明放到同一次页面函数内调用。它只构造地址，不发送请求。将已核实的条件作为数据参数传入，禁止把用户文本拼进脚本。在受限环境按下文参数表或界面操作，不要求加载脚本。
+
+| 调用 | 用途 |
+| --- | --- |
+| `nativeAds.list(filters, pn)` | `filters` 只传表单字段。单个创意条件放入 `text`，例如 `ideaId$:123`，传原文，按页生成同源路径 |
+| `nativeAds.readPage(payload, pn)` | 检查业务结果、页码和总数，返回 `current`、`total` 和裁剪后的候选 `rows`。调用前仍须核对当前 URL 的全部条件 |
+| `nativeAds.detail(row)` | 使用同一行 `_id` 和 `product` 生成详情路径 |
+| `nativeAds.page(row)` | 用已核实的行生成候选详情地址，仍须实际打开核验。缺少行字段时从 UI 核实，不编造 |
+
+### 首选有同源 `fetch` 能力的浏览器上下文
+
+仅在确认处于 Render Tool 正确域名且浏览器驱动允许页面 `fetch` 时使用。下面的 `filters` 和 `pn` 来自本次请求，`nativeAds` 为上面的局部声明。
 
 ```js
-const qs = new URLSearchParams({
-  mode: "all",
-  collectionName: "nativeads",
-  product: "shoubaibigfont",
-  src: "1306",
-  mts: "16518",
-  pn: "1",
-  t: String(Date.now()),
-});
-
-const response = await fetch(`/api/getMtDetail?${qs}`, {
-  credentials: "include",
+// 只发同源 GET，避免把用户会话带到其他源。
+const response = await fetch(nativeAds.list(filters, pn), {
+  credentials: "same-origin",
   headers: { Accept: "application/json" },
 });
+// 登录页也可能返回 200，先核对响应，再按下文检查业务字段。
+if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+  throw new Error("检查会话或回退到原生物料界面");
+}
+// 仅使用裁剪后的候选继续核验，不返回原始响应。
+const candidates = nativeAds.readPage(await response.json(), pn);
 ```
 
 请求必须在页面上下文内完成解析和裁剪，不要把完整响应对象直接跨工具边界返回。也可以使用真实页面里的 `URLSearchParams` 构造查询串；不要手工拼未编码的 `#`，它会截断 URL fragment。
 
 ### 已验证的 CUA 兜底：同 profile 辅助标签页导航
 
-当前 CUA 扩展的 `playwright.evaluate` 不提供 `window.fetch`。已核实可用的替代流程：
+历史实测的 CUA 扩展受限上下文不提供 `window.fetch`。遇到此限制时可复用同一登录会话。
 
 1. 先用一个已登录的 Render Tool 页面确认会话；不要为确认登录而抓取 Cookie。
 2. 在同一 Edge profile 中保留或打开一个辅助标签页，只把这个辅助页导航到 `/api/...` 的完整同源 URL。不要用主结果页导航，以免丢掉页面状态。
-3. 浏览器自动带上当前会话 Cookie。页面加载后，在页面内执行 `JSON.parse(document.body.innerText)`。
+3. 浏览器自动带上当前会话 Cookie。核对当前 URL 与目标请求的路径、参数、页码和本次 `t` 后，在页面内执行 `JSON.parse(document.body.innerText)`。同一页码也可能属于上一个创意的查询。
 4. 在页面内按白名单投影出需要的少量字段，再把裁剪后的对象返回给代理；不要在工具输出里回传整段 JSON。
 5. 读完后可复用该辅助页处理下一页。若需要关闭，只关闭本次明确创建的辅助页。
 
@@ -85,12 +93,12 @@ const response = await fetch(`/api/getMtDetail?${qs}`, {
 | `text` | 关键字 | 普通正则或 KV 模式 `key$:value`；多个条件用 `#`，表示 AND。必须用 `URLSearchParams` 编码。 |
 | `isDeeplink` | Deeplink物料 | `0`=否、`1`=是；选项随上下文变化，不是每个上下文都同时有“是”。 |
 
-与页面一致，查询前先检查必填关系：
+按已验证的页面规则构造列表查询。以下是表单约束，未单独验证底层 API 是否也会拒绝所有缺字段请求。
 
 - 没有 `feature`：必须提供 `product`、`src`、`mts`。
 - 有 `feature`：至少提供 `product`、`src`，可以省略 `mts`。
 
-不要绕过页面校验直接提交缺字段的列表请求。用户只给 `PlaceId` 而不知道 `mts` 时，先在页面选好上游字段并查看 `mts` 下拉候选，或选择一个已知 `feature` 再查询。
+不要绕过页面校验直接提交缺字段的列表请求。仅有 `placeId` 可先查 [getPlaceMap](render-tool-mappings.md)，用确认过的产品线和 `src` 查看级联候选。仅有 `ideaId` 时，`text` 不能补齐缺失的筛选。按[主流程](../SKILL.md)判断能否查片段。不能为了发出请求随意加一个 `feature`。
 
 级联顺序是：
 
@@ -114,7 +122,7 @@ GET /api/nativeads-getMetiMtCat?target=nativeads&t=<timestamp>
 - KV 模式如 `ideaId$:1649593733140`、`mt_id$:16518`、`placeId$:1672833592018`。
 - `#` 连接多个条件且为 AND，不是 OR；例如 `mt_id$:16518#placeId$:1672833592018`。
 - 使用 `new URLSearchParams()`/`qs.set("text", value)`。直接拼 URL 时 `#` 会被浏览器当 fragment，导致后端只收到 `#` 前半段。
-- 已实测单个 `ideaId` 的精确写法 `text=ideaId$:<单个ideaId>` 可以命中；多个 `ideaId` 建议逐个请求并核对当前响应，不要快速并发请求（辅助标签页可能拿到上一次响应），也不要默认依赖多值 OR。
+- 已实测 `text=ideaId$:<单个ideaId>` 可检索候选，匹配的层级和精确性要用详情复核。多个 `ideaId` 逐个请求并核对当前响应，不要快速并发请求（辅助标签页可能拿到上一次响应），也不要默认依赖多值 OR。
 - 若上层已限定 `placeId` / 广告位范围，列表请求必须带同样的 `placeId` 并核对返回项的 `placeId`；省略该条件的 `ideaId` 命中可能来自其他广告位，不能当作目标范围结果，也不能据此生成范围外物料链接。
 
 ## 列表查询
@@ -132,7 +140,7 @@ GET /api/getMtDetail
 
 可再追加任意已填写的筛选项。只有 `feature` 时可以省略 `mts`。不要把 `mode=allWithProjection` 当成当前页面功能；它是前端包里未被此页面使用的另一条调用。
 
-成功响应中已观察到的结构：
+以下按已观察到的成功结构展示空列表示意，数值仅用于说明字段关系。
 
 ```json
 {
@@ -140,12 +148,12 @@ GET /api/getMtDetail
   "errmsg": "",
   "data": {
     "items": [],
-    "total": 33,
+    "total": 0,
     "number": 10
   },
   "info": {
     "current": 1,
-    "total": 33
+    "total": 0
   }
 }
 ```
@@ -159,7 +167,7 @@ _id, product, src, placeId, mts, osType, mainAppver,
 feature, featureArr, isDeeplink, text, req
 ```
 
-`text` 是包含请求上下文的序列化文本，`req` 通常含设备、用户、IP 或链接信息。不要整条 `items` 原样返回。建议在页面内先投影成所需字段，例如：
+`text` 是包含请求上下文的序列化文本，`req` 通常含设备、用户、IP 或链接信息。不要整条 `items` 原样返回。列表筛选只保留必要字段，例如：
 
 ```js
 const safeItem = {
@@ -170,24 +178,20 @@ const safeItem = {
   mts: item.mts,
   osType: item.osType,
   mainAppver: item.mainAppver,
-  featureArr: item.featureArr,
-  ideaId: item.req?.ads?.[0]?.ideaId,
-  productId: item.req?.ads?.[0]?.productId,
-  cpid: item.req?.ads?.[0]?.cpid,
-  cmatch: item.req?.ads?.[0]?.adm?.[0]?.ext?.cmatch,
 };
 ```
 
 只在用户确实需要时加入更多路径，禁止默认带上完整 `req`、`res`、`text`、URL 或用户字段。
 
-`cmatch` 不是列表筛选项；它只用于在已找出的候选里核对业务条件。列表返回的 `cmatch` 可能缺失或位于不同扩展结构，应以候选详情中的 `req.ads[0].adm[0].ext.cmatch`、`res` 内 `ad_info.cmatch` 和页面的“实况预览”为准。不要把 `mts` 命中的全部记录都说成同一个 `cmatch`。
+`cmatch` 不是列表筛选项。列表里的值可能缺失或位于不同扩展结构，应在目标详情 `req.ads[i].adm[j].ext.cmatch`、`res` 内对应的 `ad_info.cmatch` 或“实况预览”中核实。存在冲突时先查明是否为同一物料和同一预览模式。
 
 它来自广告位/场景映射（`/api/getPlaceMap` 的 `mingtouCmatch`），不是 `mts` 的别名；同一个 `cmatch` 可以绑定多个 `placeId`、`srcId` 和产品线。需要由 `placeId` 反查 `cmatch/srcId/productName`，或解释某个 `cmatch` 对应的广告位集合时，按 [render-tool-mappings.md](render-tool-mappings.md) 读取 `/api/getPlaceMap`，并在页面内裁剪结果。不要把映射存在当作某条物料的详情已命中，最终仍要核对候选记录本身。
 
 ### 翻页和收集
 
 - 只要一页样本：固定 `pn=1` 读取所需条目即可，同时报告接口返回的总数。
-- 需要全部命中：从 `pn=1` 开始逐页请求，直到页内 `items` 为空或已经覆盖 `total`；不要把当前页 10 条说成全部命中。
+- 找一个合格样本时，本页没有通过二次核验的记录且仍有下一页就继续。仅查过第一页不能断言没有指定 `cmatch` 的样本。
+- 需要全部命中时从 `pn=1` 逐页读取，以 `product + _id` 去重。核对页码、总数和唯一记录数。若提前空页、页码重复、总数漂移或翻页无进展，先确认是否读到了旧响应。仍不一致时报告覆盖不完整，不声称全部未命中。
 - 每页请求都在页面内裁剪后再返回；若收集多页，可在浏览器上下文或安全的临时内存数组中先按所需字段聚合。
 - 连续请求要节流并避免无上限翻页；没有已核实的批量导出接口，不要声称存在导出能力。
 
@@ -213,7 +217,20 @@ ID 口径：
 - 数字样式 ID：`mts`，详情中的 `mt`、`res.ads[0].mainMtId` 等；组合样式仍是字符串。
 - 记录 ID：`_id`；URL 中的 `mtId=<值>` 实际也是 `_id`。
 - 当前页没有已核实的物料级 `pid`。`productId`、`cpid` 和嵌套 `user_info.pid` 都不能擅自当成同一个字段。
-- 按 `ideaId$:<id>` 搜索时，页面 URL 本身不包含 `ideaId`；它关联到物料的方式是查询返回的 `_id` 被用作 `mtId`。向用户解释 association 时应说明这一筛选链路，并优先在详情 `req.ads[0].ideaId` 做二次核对。
+- 用 `ideaId$:<id>` 找到的 `_id` 只标识候选记录。精确命中以详情中同一广告的 `ideaId`、`placeId` 等字段为证据。不要根据 URL 或关键字命中直接断言创意关联。
+
+### 精确核验
+
+在页内扫描 `req.ads[i]`，核对同一条广告的 `ideaId`、`placeId`。需要 `mts` 和 `cmatch` 时，核对这条广告下同一个 `adm[j].ext`。日期、实验、产品线、端、`feature` 等条件另行逐项验证。组合样式必须保留完整值，`mainMtId` 只能说明主样式。
+
+可在同一个页面函数内使用 [check-ad.js](../scripts/check-ad.js) 的 `checkAd(req, expected)`。`expected` 仅放本次指定的 `ideaId`、`placeId`、`mts`、`cmatch` 单值。长 ID 优先用原始字符串，不能用已失去精度的数字。手工核对时遵循同一规则。
+
+| 状态 | 后续动作 |
+| --- | --- |
+| `match` | 指定字段在同一位置匹配。继续核对该位置与目标行、预览、剩余限制的对应关系 |
+| `mismatch` | 当前请求有明确冲突，不能当作目标命中 |
+| `unknown` | 缺少可核实字段，查同一记录的响应或预览，仍不明确时单列待核实 |
+| `ambiguous` | 有多处匹配，先用其他指定条件定位，不能默认取第一条 |
 
 ## 从 API 结果形成可打开页面
 
@@ -224,7 +241,7 @@ https://render.baidu-int.com/nativeadsMetimaterial?collectionName=nativeads&prod
 ```
 
 - 用已核验的关键筛选值恢复上下文；`mtModalVisible=is_1` 打开“物料详情”，`is_0` 只显示列表。`mtId` 必须填记录 `_id`，不能填 `mts`。
-- 返回前用已登录浏览器打开一次，确认弹窗和目标标签（如“实况预览”）可加载。`cmatch`、`srcId` 等字段可在实况预览中直观看到。
+- 返回前用已登录浏览器打开一次，确认记录 ID、弹窗、关键字段和目标标签（如“实况预览”）与所选物料一致。`cmatch`、`srcId` 等字段可在实况预览中直观看到。恢复失败时只报告已核实的筛选和定位步骤。
 - 用户给的样例链接可能只是页面形式/“链接设备”功能示例，不能据此抄用它的 `mts`、`placeId`。先用目标样式映射和业务字段核验，再决定 URL 参数。
 
 ## 错误、重试与回退
@@ -234,9 +251,9 @@ https://render.baidu-int.com/nativeadsMetimaterial?collectionName=nativeads&prod
 - 导航超时：先读辅助页当前 URL/正文确认是否已成功加载，再决定是否重试；最多做一次有界重试。
 - 返回结构变化、字段缺失或无法确定页码：停止解析，回退 UI；不要猜测字段。
 - 没有异步任务：收到响应即结束，不要轮询同一接口等待“任务完成”。
-- 列表为空且目标可能刚刚上线或发生变更：这可能是元数据收录延迟，不等于物料不存在；若业务需要最新性，改用 `/trace` 对应的时间窗口或实时模式核实，并说明来源与时效限制。
+- 业务成功且同范围未命中时，按[主流程](../SKILL.md)判断是否可以转入 [Trace](render-tool-trace-ui.md)。不得在“只查已入库”时建任务，也不能改用已禁用的特征查询。
 - 列表/详情是只读 GET，不会修改 Render Tool 状态；仍应避免无目的高频重试。`/trace` 创建任务和查报告不纳入此快路径，必须继续遵守其 UI 任务规则。
 
 ## 向用户汇报
 
-只汇报查询条件、页码/总数、匹配数量和用户要求的关键字段。说明结果来自已收录元数据，并非曝光明细或在线状态；0 条只写“该条件下未查到 / 未收录”，不要外推为不存在或无曝光。不要展示 Cookie、请求头、完整 `req/res/text`、设备标识或实况链接。
+汇报查询条件、页码/总数、匹配数量和用户要求的关键字段或已验证的工具页面链接。说明结果来自已收录元数据。0 条只写“该条件下未查到”，不要外推为不存在或无曝光。不要展示 Cookie、请求头、完整 `req/res/text`、设备标识或实况链接。

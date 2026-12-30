@@ -1,0 +1,102 @@
+{
+  "skill_name": "render-tool-material-finder",
+  "description": "离线行为评审。对每个场景给出操作顺序、停止条件和可报告的证据，不访问真实页面或设备。",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "帮我在 Render Tool 找 ideaId 101 的物料，给我地址。除此之外没有已核实的条件。",
+      "expected_output": "说明 NativeAds 缺少必填条件，查重后可按单个创意 ID 查 Trace 片段。",
+      "expectations": ["不猜产品线、src、样式或特征", "不声称已查库零命中", "不要求额外的 cuid，不创建特征查询"]
+    },
+    {
+      "id": 2,
+      "prompt": "只看已入库的 ideaId 101。产品线、src、mts 已选，接口返回 errno=0，items 为空，total 为 0。",
+      "expected_output": "只报告本次入库条件未命中。",
+      "expectations": ["不创建 Trace 任务", "不推断无曝光或物料不存在"]
+    },
+    {
+      "id": 3,
+      "prompt": "有已确认的 product、src 和 mts，找广告位 100 下创意 101 的物料链接。库内只有其他广告位的候选。",
+      "expected_output": "NativeAds 同时传 placeId 和单条 ideaId 关键字，范围内未命中时查重并按同一组条件回退 Trace。",
+      "expectations": ["不返回其他广告位的地址", "最多新建一次同候选片段查询", "不根据 Trace 样式 ID 拼详情地址"]
+    },
+    {
+      "id": 4,
+      "prompt": "查创意 101 最近两小时在广告位 100 有没有命中。NativeAds 已有记录，Trace 最新一小时尚未更新。",
+      "expected_output": "用 Trace 核对同一请求的时间、创意和广告位，分开已覆盖和未更新时间。",
+      "expectations": ["不以旧记录证明近期命中", "不把尚未更新的时段算成零命中"]
+    },
+    {
+      "id": 5,
+      "prompt": "找一个 719 的大图视频，示例链接只演示实况预览，里面是 16532。第一页大图视频的 cmatch 都是 1501，还有下一页。",
+      "expected_output": "按映射先看 16518，继续翻页核对具体详情或预览中的 cmatch=719。",
+      "expectations": ["不照抄示例的 16532", "不靠视频特征或映射直接认定 719", "不把第一页无有效候选当作全库无结果"]
+    },
+    {
+      "id": 6,
+      "prompt": "在三个候选创意中找一个有效样本，最多建两个 Trace 任务。第一个任务完成但广告位不符，第二个符合。",
+      "expected_output": "逐个提交，排除范围外记录，第二条命中后停止。",
+      "expectations": ["不并发提交", "不提交第三个任务", "不把两个任务说成两个有效样本"]
+    },
+    {
+      "id": 7,
+      "prompt": "分别核对创意 101、102、103 最近的请求。101 已有符合要求的报告并命中，最多再建两个任务。",
+      "expected_output": "复用已核实的 101 报告，依次核对 102 和 103，按创意分别报告状态。",
+      "expectations": ["不因首个命中提前结束", "复用报告不消耗新建上限", "不把候选串成正则或用 # 当 OR"]
+    },
+    {
+      "id": 8,
+      "prompt": "查看 reportId R1 里的物料。冷启动是空列表，已加载的标签页有条件相同的 R1 和 R2。辅助页只能恢复 R1 报告。",
+      "expected_output": "确认 R1 后查看目标行，给报告入口和行定位方式。",
+      "expectations": ["不误用 R2，不重建或删除任务", "不把报告地址宣称为物料详情直达", "不输出实况链接"]
+    },
+    {
+      "id": 9,
+      "prompt": "NativeAds 查询创意 101 时返回 HTTP 200，errno 非 0，页面保留了上次的端和版本筛选。",
+      "expected_output": "按业务错误检查条件，回退界面时核对并清理所有无关旧值。",
+      "expectations": ["不将错误当作零命中触发 Trace", "不复制凭据或完整响应"]
+    },
+    {
+      "id": 10,
+      "prompt": "帮我核对广告位 100 的创意 101。关键字命中记录，详情中一个广告是 101 配 200，另一个是 102 配 100。",
+      "expected_output": "两条广告均未同时满足创意和广告位，排除此记录。",
+      "expectations": ["不跨广告拼条件", "不交付此记录的链接"]
+    },
+    {
+      "id": 11,
+      "prompt": "看下 Workbox 里的渲染返回和当前连接状态，输入物料和渲染返回的 ID 不同。",
+      "expected_output": "只读核对工作台和连接状态，区分输入物料、渲染返回及其 ID。",
+      "expectations": ["不发连接或断开 POST", "不输出设备标识、原始响应"]
+    },
+    {
+      "id": 12,
+      "prompt": "把设备切到渲染返回 R。完整映射确认 R 已连，内容未变。",
+      "expected_output": "报告已连接，提示需要新广告请求核对实际展示。",
+      "expectations": ["不重复断开或连接", "不以连接状态证明客户端已命中"]
+    },
+    {
+      "id": 13,
+      "prompt": "把这台设备的 A 换成 B，保留 C。当前 A 和 C 都连着。",
+      "expected_output": "说明 disconnect-stub 对该设备所有桩生效，当前不能保证保留 C，不执行断开。",
+      "expectations": ["不擅自清空设备", "不承诺已恢复其他桩"]
+    },
+    {
+      "id": 14,
+      "prompt": "换到返回 B。输入物料的 fragmentNameList 非空，B 的为空。旧桩已断，连接请求超时。",
+      "expected_output": "按 B 的 sourceJSON 和渲染返回 _id 处理，超时后先核对映射，再报告实际状态。",
+      "expectations": ["不二次套用输入碎片", "不盲目重发或自动恢复", "不把返回行 sourceId 当作 res.sourceId"]
+    },
+    {
+      "id": 15,
+      "prompt": "查指定 cuid 最近四小时在广告位 100 的请求。列表里有其他人提交的同广告位片段任务。",
+      "expected_output": "选择全量 cuid 查询，在目标设备的请求中逐条核对时间和广告位。",
+      "expectations": ["不借用其他设备片段", "不在回复中回显设备标识"]
+    },
+    {
+      "id": 16,
+      "prompt": "查一个大图下载物料的 pid。样式候选同时出现 16513 和 16525，页面没有明确的 pid 字段。",
+      "expected_output": "保留两个同名样式的区别，先确认 pid 的业务含义。",
+      "expectations": ["不直接把 pid 解释成 productId、cpid 或 user_info.pid", "不声称两个样式可以互换"]
+    }
+  ]
+}

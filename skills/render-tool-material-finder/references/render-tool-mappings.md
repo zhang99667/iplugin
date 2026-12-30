@@ -209,7 +209,9 @@ GET https://render.baidu-int.com/api/getPlaceMap?from=placeId&to=shortPlaceName_
 | `productId` | 请求里的数值产品线 ID，如极速版样本 `29`、大字版样本 `52` | 不是 `cpid`、`pid` 或 NativeAds 的 `product` |
 | `src` / `srcId` | 来源/广告位系列 ID，如 `1306` | 不是 `placeId` 或 `cmatch` |
 | `placeId` | 广告位 ID，通常为长数字或短字符串 | 不是 `cmatch` |
-| `mts` / `mt` / `mainMtId` | 数字样式 ID，如 `16518` | 不是 `mtId` URL 参数、`cmatch` 或 `ideaId` |
+| NativeAds `mts` | 完整样式值，如 `16518` 或 `16518_16545` | 不可只用主样式证明叠加组合命中 |
+| 详情 `mt` / `mainMtId` | 样式或主样式 ID，如 `16518` | 核对具体记录时同时看完整 `mts` |
+| Trace 结果列 `mtId` | 样式 ID | 不可当作 NativeAds 记录 `_id` 拼详情链接 |
 | `_id` | NativeAds 元数据记录 ID（Mongo 风格字符串） | URL 中 `mtId=<_id>` 的 `mtId` 指的是它，不是样式数字 |
 | `template_styleid` | 样式模板编号 | 不是 `mts` |
 | `ideaId` | 创意 ID | 不是 `mts` |

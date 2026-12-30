@@ -1,6 +1,6 @@
 # Render Tool Workbox 物料与测试桩
 
-核实日期：2026-12-28。覆盖 `/workbox?id=<workboxId>` 的渲染物料读取、渲染返回查询，以及把某条渲染返回连接为设备测试桩。`/workbox` 和 `/metimaterial`、`/nadMetimaterial`、`/nadMaterialPreview` 不是同一个工具。
+2026-12-28 的页面观察覆盖 `/workbox?id=<workboxId>` 的渲染物料、渲染返回和设备测试桩。`/workbox` 与 `/metimaterial`、`/nativeadsMetimaterial`、`/nadMaterialPreview` 各有独立入口。
 
 ## 什么时候用
 
@@ -31,7 +31,7 @@ POST /api/disconnect-stub
 
 `t` 使用当前毫秒时间戳防缓存。`work-project` 在已核实样本中返回项目级 `fragmentMap`，只有需要处理碎片时才读取。`user-info` 的 `deviceMap` 保存当前用户的设备列表，页面最多保留 20 台设备。
 
-页面 WebSocket 路径是 `/api/websocket`。连接设备时关注 `updateStubMap` 事件：它是 `{ "<渲染返回 _id>": ["<设备标识>"] }`；设备列表变化来自 `getCuid<userName>` 和 `getBaiduid<userName>`。验证某台设备当前连着哪条桩时以这个映射为准，不要只看接口返回成功。
+页面 WebSocket 路径是 `/api/websocket`。观察到的 `updateStubMap` 为 `{ "<渲染返回 _id>": ["<设备标识>"] }`，设备列表变化来自 `getCuid<userName>` 和 `getBaiduid<userName>`。在页内用同一绑定设备的 `cuid` / `baiduid` 精确反查所有匹配键。仅凭接口成功、设备已绑定或没收到事件，均不能断言当前连接状态。
 
 接口需要 Render Tool 登录态。遵循本 Skill 的凭据边界：复用已登录的 Edge 会话，不读取、复制或把 Cookie/token 交给外部客户端。执行环境能在已登录页面上下文发同源请求时可直接调 API；不能发同源 POST 时使用页面上的连接/断开操作，不要改走抓 Cookie 的脚本。
 
@@ -55,8 +55,25 @@ POST /api/disconnect-stub
 
 ## 连接、切换和断开测试桩
 
-1. 读取 `workbox-render-response`，选中目标渲染返回，确认它的 `_id`。
-2. 如果该设备已有旧桩，先断开：
+### 先只读核对
+
+1. 核对工作台 ID、`deviceMap` 中唯一目标设备和当前连接映射。映射尚未加载、过期、只看到局部更新或不能区分设备时，从当前页面重新确认。未确认前不改连接。仅查看时到此为止。
+2. 连接或切换前确认渲染返回 `_id`、输入物料 `sourceId`、端和广告位与用户目标一致。多条返回仍无法区分时，给出脱敏候选让用户指定。只断开时无需选新物料。
+3. 先准备并核对 `req`、`sourceJSON`、碎片、`placeId` 和可选 `channelPage`。无法确认新物料可用时保留旧桩。实际操作前再核对一次连接，若发生变化，重新判断影响范围。
+
+| 当前情况 | 处理 |
+| --- | --- |
+| 目标返回已连且内容未变，用户只要求连上 | 保留现状，不重复断连。若用户要求更新同 ID 的内容，仅凭 ID 无法证明已更新 |
+| 确认设备无桩 | 要连接时直接连，要断开时报告已断开，不发多余 POST |
+| 仅有用户明确要替换的旧桩 | 新物料就绪后断开，确认旧桩已清除再连接 |
+| 其他桩也会被清除、只要求连接却要覆盖旧桩、只要求断其中一条 | 说明设备级影响。未明确授权清除全部受影响连接时先确认，禁止自行断开 |
+| 明确要求断开该设备全部桩 | 核对设备和现有连接后断开一次，再确认该设备已从相关映射中移除 |
+
+如能确认最新完整映射且已选定目标返回，可在页面函数内使用 [stub-state.js](../scripts/stub-state.js) 的 `stubState(snapshot, device, targetId)`。传入 `updateStubMap` 的映射、同一绑定设备和目标渲染返回 `_id`。只返回状态、该设备关联的返回数量和目标是否已连。`unknown` 时按上文重新确认。脚本不判断授权、不发请求。
+
+### 请求与验证
+
+`disconnect-stub` 会断开该设备的**全部桩**，没有在此流程中核实过按返回 ID 单独断开的能力。
 
 ```text
 POST /api/disconnect-stub
@@ -68,9 +85,7 @@ POST /api/disconnect-stub
 {"cuid": "<cuid>"}
 ```
 
-`disconnect-stub` 会断开该设备的全部桩，不是只断开某一条渲染返回。
-
-3. 构造连接请求：
+连接使用 `POST /api/connect-stub`。以下占位符表示字段来源，`req` 和 `res` 使用当前页面要求的实际类型，不要把对象或提示文字当作 JSON 字符串提交。设备标识按当前绑定值提供。
 
 ```json
 {
@@ -83,9 +98,10 @@ POST /api/disconnect-stub
 }
 ```
 
-`res.sourceId` 必须填渲染返回的 `_id`，不是该返回里的 `sourceId` 字段。页面连接成功后提示“设备已连接桩，时间持续 2 小时，需要手动断开连接”；以 `errno === 0` 和 `updateStubMap` 中 `<渲染返回 _id> -> <设备标识>` 两项同时核对。
+`res.sourceId` 必须填渲染返回的 `_id`。页面曾提示“设备已连接桩，时间持续 2 小时，需要手动断开连接”，以当前提示和映射为准。
 
-4. 切换物料时重复“断开旧桩 -> 连接新渲染返回”。不要在同一设备上同时保留多条不明确的桩。
+- 连接成功要同时核对业务结果 `errno === 0` 和新的 `updateStubMap` 中 `<渲染返回 _id> -> <目标设备>`。仅能操作 UI 时分别核对页面反馈和实际连接状态，无法确认的部分如实报告。
+- 如果 POST 超时、业务结果与映射不一致或断开后连接失败，先重读状态。明确说明旧桩是否已断、新桩是否已连、哪些仍未知。不重复 POST，不改用 UI 再点一次。只有恢复操作已获授权且能准确还原时才恢复，再核对映射。
 
 ## 什么时候要应用 fragmentMap
 
@@ -98,7 +114,7 @@ POST /api/disconnect-stub
 - 对 `ads.0.adm.0.ad_base_info.mt_newstyle` 做字符串与 JSON 的转换，对 `ads.0.adm.0.ext.triggered_query` 去掉 `\u0001`；
 - 调整动态 ID 字段：`ads[0].winfoid`、`ads[0].adid`、`ads[0].adm[0].ext.title_sign_str`、`ads[0].adm[0].ad_base_info.winfo_id`、`ads[0].adm[0].ext.adid`，分别加 1、2、3、4、5。
 
-字段可能缺失或为 null，直接用 API 时不要只照抄这一步；优先在页面点一次连接，拿实际发出的 `/api/connect-stub` 请求对照，或严格按当前前端实现处理。不要在 skill 之外凭经验改这些动态字段。
+这些转换来自当时的前端逻辑。字段缺失、为 null、分支不明确或无法确认当前转换规则时，优先让页面完成用户授权的那一次连接。不能为观察请求额外连接一次，也不要在页面已处理后再次应用碎片或调整动态 ID。
 
 ## 生效和验证
 
