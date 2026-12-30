@@ -1,21 +1,20 @@
 # Render Tool 原生物料 API 快路径
 
-核实日期：2026-12-16，补充核实 2026-12-17、2026-12-23。此参考只覆盖 `/nativeadsMetimaterial`（原生物料查询）已核实的同步、只读 GET 接口，不适用于 `/trace` 的任务创建、轮询或报告接口，也不适用于 `/workbox` 的渲染物料、连接桩或换物料操作（见 [render-tool-workbox.md](render-tool-workbox.md)）。接口字段可能调整；遇到结构变化时回退到页面，不要把旧响应结构当成稳定契约。
+核实日期：2026-12-16，补充核实 2026-12-17、2026-12-23；2026-12-30 统一走[同源接口公共通道](render-tool-api.md)。此参考覆盖 `/nativeadsMetimaterial`（原生物料查询）已核实的同步、只读 GET 接口。`/trace` 的任务与报告接口见 [render-tool-trace-api.md](render-tool-trace-api.md)（同样默认走接口），`/workbox` 接口见 [render-tool-workbox.md](render-tool-workbox.md)。接口字段可能调整；遇到结构变化时先用只读接口辅助核对，必要时最小 UI 只读确认，不把旧响应结构当稳定契约。
 
 ## 什么时候走 API
 
-满足以下条件时，优先直接复用浏览器已登录会话查接口：
+满足以下条件时，直接复用已登录 Edge 会话调同源接口，不需要先打开或点击页面：
 
-- 目标页面是 `/nativeadsMetimaterial`，不是 `/trace`；
+- 查询目标是已收录的 NativeAds 元数据（要实时抽样、最近 48 小时请求或任务报告时直接走 [Trace API](render-tool-trace-api.md)，不是回退 UI）；
 - 满足下文的表单必填关系，或已知同一条记录的 `product` 和 `_id` 要读详情；
-- 当前 Edge 的 Render Tool 会话有效，且执行工具能在该浏览器上下文里发同源请求或打开同源标签页。
+- 当前 Edge 的 Render Tool 会话有效；执行通道优先路径 A（CDP 主世界 `fetch`），未开启 Full CDP 时用路径 B（同源 GET 辅助页）。
 
-以下情况回退到 UI：
+以下情况才在对应单步回退 UI（其余步骤仍用接口）：
 
-- 只知道“百度大字版”等中文产品名，尚未解析出稳定的 `product` 值；
-- 需要看某一 `PlaceId` 下有哪些可选 `mts` 或 `feature`，而当前上下文未知；
-- 接口返回登录页、HTML、权限/结构异常，或无法确认状态码与字段含义；
-- 用户要的是实时抽样、最近 48 小时 cuid 查询、任务报告等 `/trace` 能力。
+- 中文产品名、级联 `mts`/`feature`/`isDeeplink` 候选连选项接口 `nativeads-getMetiMtCat` 和 `getPlaceMap` 也无法确认；
+- 接口反复返回非登录类 HTML、权限/结构异常且用同源 GET 辅助页复核后仍无法确认字段含义；
+- 用户明确要求页面交互、下拉选择或保留弹窗操作。
 
 API 与页面查询的是同一类已收录 NativeAds 元数据；它不是曝光统计、在线状态或任意时间范围查询。列表/详情 GET 是同步只读请求，没有 task ID，也不需要轮询。
 
@@ -28,6 +27,7 @@ API 与页面查询的是同一类已收录 NativeAds 元数据；它不是曝�
 - 不把 Cookie 交给 shell 的 `curl`、外部脚本或另一个浏览器；这些做法会重复输入凭据或扩大泄露面。
 - 如果会话过期或权限不足，先正常打开 Render Tool 让用户在浏览器里登录一次；仍不可用就停止并说明阻塞。
 - 请求只使用相对同源地址 `/api/...`，由浏览器自动携带现有会话。`t` 只是防缓存的当前时间值，不是凭据。
+- 本节边界只禁止把凭据拿出浏览器，**不要求点击页面**。执行代码统一按[公共通道](render-tool-api.md)，不在 `playwright.evaluate` 里写 `fetch`。
 
 ### 构造请求和地址
 
@@ -36,38 +36,38 @@ API 与页面查询的是同一类已收录 NativeAds 元数据；它不是曝�
 | 调用 | 用途 |
 | --- | --- |
 | `nativeAds.list(filters, pn)` | `filters` 只传表单字段。单个创意条件放入 `text`，例如 `ideaId$:123`，传原文，按页生成同源路径 |
-| `nativeAds.readPage(payload, pn)` | 检查业务结果、页码和总数，返回 `current`、`total` 和裁剪后的候选 `rows`。调用前仍须核对当前 URL 的全部条件 |
+| `nativeAds.readPage(payload, pn)` | 对原始接口 `payload` 做业务结果、页码和总数校验并裁剪（辅助页分片解析出的原始 JSON 可用它）；走 `mode: "nativeads-page"` 时 `renderApi` 已做过等价校验，直接取 `res.data` 不再调它 |
 | `nativeAds.detail(row)` | 使用同一行 `_id` 和 `product` 生成详情路径 |
-| `nativeAds.page(row)` | 用已核实的行生成候选详情地址，仍须实际打开核验。缺少行字段时从 UI 核实，不编造 |
+| `nativeAds.page(row)` | 用已核实的行生成候选详情地址，可直接交付并注明是否重开核验；缺行字段时先用接口核实，不编造 |
 
-### 首选有同源 `fetch` 能力的浏览器上下文
+### 首选：CDP 主世界 `fetch`（路径 A）
 
-仅在确认处于 Render Tool 正确域名且浏览器驱动允许页面 `fetch` 时使用。下面的 `filters` 和 `pn` 来自本次请求，`nativeAds` 为上面的局部声明。
+先按[公共通道](render-tool-api.md)加载 `renderApi` 并准备好 `callApi`（或等价的 `Runtime.evaluate` 调用）。用同一加载方式加 `var nativeAds = vmMod.runInNewContext(fsMod.readFileSync("<SKILL_DIR>/scripts/nativeads.js", "utf8") + "\nnativeAds;", {URL, URLSearchParams});` 加载 `nativeAds` 地址构造器（`nativeAds.js` 只构造地址不发请求）。下面的 `filters` 和 `pn` 来自本次请求：
 
 ```js
-// 只发同源 GET，避免把用户会话带到其他源。
-const response = await fetch(nativeAds.list(filters, pn), {
-  credentials: "same-origin",
-  headers: { Accept: "application/json" },
+// 列表：renderApi 的 nativeads-page 模式已校验 errno、info.current === page 和总数，并只回传白名单行。
+const res = await callApi({url: nativeAds.list(filters, pn), mode: "nativeads-page", args: {page: pn}});
+if (!res.ok) throw new Error("NativeAds 列表接口未成功，不能当作 0 条: " + (res.errmsg || res.error || res.stage));
+// res.data 已是 { current, total, rows }，不要再传给 nativeAds.readPage（它接收原始接口 payload）。
+const candidates = res.data.rows;
+
+// 详情：同一行 product + _id，expected 可传 ideaId/placeId/mts/cmatch，在页内完成同广告/同素材核验。
+const detailRes = await callApi({
+  url: nativeAds.detail(row), mode: "nativeads-detail", args: {expected: {ideaId: "1649593733140"}},
 });
-// 登录页也可能返回 200，先核对响应，再按下文检查业务字段。
-if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-  throw new Error("检查会话或回退到原生物料界面");
-}
-// 仅使用裁剪后的候选继续核验，不返回原始响应。
-const candidates = nativeAds.readPage(await response.json(), pn);
+if (!detailRes.ok) throw new Error("NativeAds 详情接口未成功: " + (detailRes.errmsg || detailRes.error || detailRes.stage));
 ```
 
-请求必须在页面上下文内完成解析和裁剪，不要把完整响应对象直接跨工具边界返回。也可以使用真实页面里的 `URLSearchParams` 构造查询串；不要手工拼未编码的 `#`，它会截断 URL fragment。
+`renderApi` 内部通过 `fetch(..., {credentials: "same-origin", redirect: "error"})` 在 `https://render.baidu-int.com` 主世界发请求，并在页内完成解析、业务 `errno` 判断和裁剪，只把白名单对象返回。关键字里的 `#` 已由 `nativeAds.list` 用 `URLSearchParams` 编码，不会截断 URL fragment。
 
-### 已验证的 CUA 兜底：同 profile 辅助标签页导航
+### CDP 未开启时的只读 GET 兜底：同 profile 辅助标签页导航（路径 B）
 
-历史实测的 CUA 扩展受限上下文不提供 `window.fetch`。遇到此限制时可复用同一登录会话。
+历史实测 `playwright.evaluate` 只读沙箱不提供 `window.fetch`；遇到 CDP 未开启时用本兜底复用同一登录会话读 GET。**大响应（如 `getPlaceMap`）直接用[公共通道路径 B](render-tool-api.md)的分片读取模板**（`textContent` 按长度分片 + REPL 内复用 `renderApi` 裁剪），避免单次文本返回被截断。手工分步要点：
 
 1. 先用一个已登录的 Render Tool 页面确认会话；不要为确认登录而抓取 Cookie。
 2. 在同一 Edge profile 中保留或打开一个辅助标签页，只把这个辅助页导航到 `/api/...` 的完整同源 URL。不要用主结果页导航，以免丢掉页面状态。
-3. 浏览器自动带上当前会话 Cookie。核对当前 URL 与目标请求的路径、参数、页码和本次 `t` 后，在页面内执行 `JSON.parse(document.body.innerText)`。同一页码也可能属于上一个创意的查询。
-4. 在页面内按白名单投影出需要的少量字段，再把裁剪后的对象返回给代理；不要在工具输出里回传整段 JSON。
+3. 浏览器自动带上当前会话 Cookie。先核对当前 URL 与目标请求的路径、全部参数、页码和本次 `t` 一致（不一致直接报 `url-mismatch`，不读旧页）。读取 `body` 的 `textContent`（分片拼回并校验总长度）后在 Node REPL 里 `JSON.parse`；不要在受限 `evaluate` 里调网络 API，也不要把整段 JSON 直接 `nodeRepl.write` 出来。
+4. 在 REPL 内用 `renderApi` 同一表达式配 mock `fetch` 做白名单投影（即路径 B 模板），或按同一白名单字段提取后再返回给代理；不要在工具输出里回传整段原始 JSON。
 5. 读完后可复用该辅助页处理下一页。若需要关闭，只关闭本次明确创建的辅助页。
 
 当前浏览器驱动有两个已见限制：
@@ -106,13 +106,13 @@ const candidates = nativeAds.readPage(await response.json(), pn);
 product → src → placeId → mts → osType → mainAppver → feature → isDeeplink
 ```
 
-期望值未知时，优先用页面下拉确认；不要用旧样本猜某个上下文里不存在的组合。选项接口已观察到：
+期望值未知时，**优先调用选项接口确认当前级联候选**；只有选项接口返回形状/参数组合无法确认或权限异常时才打开页面下拉核对。不要用旧样本猜某个上下文里不存在的组合。选项接口已观察到：
 
 ```text
 GET /api/nativeads-getMetiMtCat?target=nativeads&t=<timestamp>
 ```
 
-请求还会带上目标字段之前选中的字段。由于不同 `target` 的返回形状和参数组合没有穷举，这个接口只作选项发现辅助；不确定时回退 UI。
+请求还会带上目标字段之前选中的字段。不同 `target` 的返回形状没有完全穷举：`renderApi` 的 `options` 模式能解析数组或“键 → 数组”分组时直接给有界候选；解析不出候选结构或级联参数组合仍不确定时，只把该字段的选项确认交给一次最小 UI 下拉只读核对，不把整个查询流程改走 UI。
 
 ### 关键字编码
 
@@ -241,18 +241,18 @@ https://render.baidu-int.com/nativeadsMetimaterial?collectionName=nativeads&prod
 ```
 
 - 用已核验的关键筛选值恢复上下文；`mtModalVisible=is_1` 打开“物料详情”，`is_0` 只显示列表。`mtId` 必须填记录 `_id`，不能填 `mts`。
-- 返回前用已登录浏览器打开一次，确认记录 ID、弹窗、关键字段和目标标签（如“实况预览”）与所选物料一致。`cmatch`、`srcId` 等字段可在实况预览中直观看到。恢复失败时只报告已核实的筛选和定位步骤。
+- 记录字段已通过列表/详情接口核验且 URL 规则明确时，直接交付该链接并如实注明“由已核验记录生成，未重新打开页面弹窗”，**不强制开页验证**。只有用户要交互测试/实况预览、URL 参数有不确定或接口数据与预期冲突时，才用已登录浏览器打开一次核对记录 ID、弹窗与关键字段（`cmatch`、`srcId` 可在“实况预览”核对；不为核验点击“查询”表单）。恢复失败时只报告已核实的筛选和定位步骤。
 - 用户给的样例链接可能只是页面形式/“链接设备”功能示例，不能据此抄用它的 `mts`、`placeId`。先用目标样式映射和业务字段核验，再决定 URL 参数。
 
 ## 错误、重试与回退
 
-- 登录跳转、HTML 响应、JSON 解析失败、401/403：先确认已登录会话；不要复制 Cookie，也不要循环请求。仍失败就回退 UI 或报告阻塞。
-- 业务 `errno != 0`：保留简短错误信息，检查筛选项/上下文；不要把它当作“无结果”。
-- 导航超时：先读辅助页当前 URL/正文确认是否已成功加载，再决定是否重试；最多做一次有界重试。
-- 返回结构变化、字段缺失或无法确定页码：停止解析，回退 UI；不要猜测字段。
+- 登录跳转（`redirect: "error"` 导致 fetch 失败）、HTML 响应、JSON 解析失败、401/403：先确认已登录会话；不要复制 Cookie 给 `curl` 重试，也不要循环请求。可用同源辅助页 GET 只读复核一次排除执行环境差异；仍失败请用户正常登录或报告阻塞。
+- 业务 `errno != 0`：保留简短错误信息，检查筛选项/上下文；不要把它当作“无结果”，也不触发自动转 Trace 建任务。
+- 辅助页导航超时：先读辅助页当前 URL/正文确认是否已加载成功，再决定是否重试；最多做一次有界重试。新建标签页超时时先列标签确认是否已建。
+- 返回结构变化、字段缺失或无法确定页码：停止按旧结构解析，不猜测字段；先用只读 GET 接口的少量样本核对响应键名（只投影 `Object.keys`），仍无法确认再用最小 UI 只读查看一次。
 - 没有异步任务：收到响应即结束，不要轮询同一接口等待“任务完成”。
-- 业务成功且同范围未命中时，按[主流程](../SKILL.md)判断是否可以转入 [Trace](render-tool-trace-ui.md)。不得在“只查已入库”时建任务，也不能改用已禁用的特征查询。
-- 列表/详情是只读 GET，不会修改 Render Tool 状态；仍应避免无目的高频重试。`/trace` 创建任务和查报告不纳入此快路径，必须继续遵守其 UI 任务规则。
+- 业务成功且同范围未命中时，按[主流程](../SKILL.md)判断是否可以转入 [Trace API](render-tool-trace-api.md)。不得在“只查已入库”时建任务，也不能改用已禁用的特征查询。
+- 列表/详情是只读 GET，不会修改 Render Tool 状态；仍应避免无目的高频重试。`/trace` 的任务创建、轮询和报告有自己的接口规则，见 [render-tool-trace-api.md](render-tool-trace-api.md)，默认同样走接口。
 
 ## 向用户汇报
 

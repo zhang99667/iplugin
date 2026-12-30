@@ -9,7 +9,7 @@
 1. **前端固定映射**：来自 Render Tool 当前前端包中的 `PRODUCT_MAP`、`easyModeOptions`、`styleOptions`、`MT_GROUP_LIST`、`OSNAME_MAP`、`DEEPLINK_MAP` 等常量。它们比样本推断稳定，但页面改版后仍可能变化。
 2. **实时接口快照**：2026-12-17 在已登录 Edge 中读取的 `/api/feature` 和 `/api/getPlaceMap?...`。这两类目录会持续新增或调整，不能把某天的数量或候选集当成永久全量。
 
-优先用本页完成“名称 → 编码”的初步判断，再用页面下拉或接口结果核验当前上下文是否可选。不要把中文产品名直接猜成 `product` 值，也不要把同名的不同 `mts` 合并。
+优先用本页完成“名称 → 编码”的初步判断，再用选项接口或接口结果核验当前上下文是否可选（接口无法确认时才用页面下拉）。不要把中文产品名直接猜成 `product` 值，也不要把同名的不同 `mts` 合并。
 
 ## 产品线：`product` 与数值 `productId`
 
@@ -130,13 +130,13 @@ NativeAds 页面的“特征”选项会随产品线和前序条件动态变化�
 | `isHarmonyOSDownloadUseDeeplink` | 鸿蒙下载类物料是否使用deeplink调起 |
 | `isIdea16562` | 是否是图片直播 |
 
-需要确认其他 `feature` 的准确中文说明时，不要更新整份静态表再查找，直接在已登录浏览器中读取：
+需要确认其他 `feature` 的准确中文说明时，不要更新整份静态表再查找，用[同源接口公共通道](render-tool-api.md)的同源接口读取（推荐 `mode: "feature"`，`args: {keyword: "<名称或说明关键字>"}`，页内/本地只回传匹配项）：
 
 ```text
 GET https://render.baidu-int.com/api/feature
 ```
 
-响应 `data` 是数组，每项至少包含 `name`、`desc`、`type`、`optional`、`template`。在页面内按 `name` 或 `desc` 关键字筛选并返回少量结果；不要把 520 条目录整段写进回复或仓库。
+响应 `data` 是数组，每项至少包含 `name`、`desc`、`type`、`optional`、`template`。按 `name` 或 `desc` 关键字筛选后只返回少量结果（`renderApi` 的 `feature` 模式只回传 `name`/`desc` 白名单并给出 `totalMatched`）；不要把数百条目录整段写进回复或仓库。
 
 ## `cmatch`：广告位场景映射，不是样式 ID
 
@@ -154,7 +154,7 @@ GET https://render.baidu-int.com/api/feature
 
 ### 实时查法：`/api/getPlaceMap`
 
-需要把 `placeId`、`srcId`、`cmatch`、产品线对应起来时，优先让已登录浏览器读取这个只读接口：
+需要把 `placeId`、`srcId`、`cmatch`、产品线对应起来时，优先用[同源接口公共通道](render-tool-api.md)的同源接口读取这个只读接口（推荐 `mode: "place-map"`，`args` 传 `placeId`/`cmatch`/`srcId`/`productId` 至少一个过滤条件）：
 
 ```text
 GET https://render.baidu-int.com/api/getPlaceMap?from=placeId&to=shortPlaceName_srcId_mingtouCmatch_productName_osType_placeName_platformType_renderType_productId_placeId_renderIdeaType
@@ -188,8 +188,8 @@ GET https://render.baidu-int.com/api/getPlaceMap?from=placeId&to=shortPlaceName_
 - 已知 `placeId`：在页面内解析 JSON 后取 `data[placeId]`，即可一次读到 `mingtouCmatch`、`srcId`、产品线和端类型；同时检查 `placeId` 是否确实存在。
 - 已知 `cmatch`：在页面内对 `Object.values(data)` 过滤 `mingtouCmatch === "<目标值>"`，再按 `srcId`、`productName`、`shortPlaceName` 汇总。不要把它展开成上千行回复。
 - 已知 NativeAds 记录：仍以该行详情/实况预览里的 `cmatch` 为准；`getPlaceMap` 只用于解释该广告位在整体站点里的映射。
-- 该接口的 `data` 很大（2026-12-17 快照 3883 个 placeId），必须在浏览器页内筛选和裁剪后返回少量结果；不要在工具输出里返回整张地图。
-- `getPlaceMap` 需要登录态，复用当前浏览器会话，不能复制 Cookie 到外部命令行。
+- 该接口的 `data` 很大（2026-12-17 快照 3883 个 placeId），必须先用 `place-map` 模式的过滤参数在接口投影层筛选，或走辅助页时在 REPL 内解析后先过滤再输出，只返回少量结果；不要把整张地图拉回工具输出。
+- `getPlaceMap` 需要登录态，复用当前浏览器会话，不能复制 Cookie 到外部命令行；这条边界不妨碍页面主世界的同源 `fetch`。
 
 ## 公共枚举与渲染类型
 

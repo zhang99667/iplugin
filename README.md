@@ -55,7 +55,7 @@ iplugin/
 | `mgit` | 百度 MGIT 多仓状态、分支、仓库范围和中间态诊断；执行前预检 Ruby/gem/colored2 等启动依赖；支持结合 EasyBox/xbuild `overlay` / `local` 配置判断开发分支上车和 master 合入时的源码模式范围；多仓写操作需确认 | "整体看一下这套工程状态"、"根据这些改动更新 EasyBox overlay/local" |
 | `xbuild-open-source` | 反查 EasyBox/xbuild 模块映射；显式要求开源码或其他代码任务发现源码缺失时，自动最小补个人 local 配置、精确同步唯一目标仓并继续原任务 | "帮我打开这个 xbuild 仓库源码模式"、"带我读这段代码，缺源码就自动开" |
 | `codex-session-export` | 将 Codex CLI 本地持久化会话或 `codex exec --json` 事件流导出为 Markdown；当前不解析其他 Agent 的会话格式 | "导出当前 Codex 会话"、"把这个 codex exec 任务保存成 Markdown" |
-| `render-tool-material-finder` | 复用已登录浏览器查询广告物料。`/nativeadsMetimaterial` 按产品线、`src`、`placeId`、`mts`、特征和关键字查已收录元数据，核对同一广告的创意、样式和 `cmatch`。`/trace` 支持最近 48 小时的片段抽样、cuid 回放和已有报告，按实际验证结果交付详情或报告入口。`/workbox` 支持查看渲染返回、核对连接范围和切换设备测试桩 | "用 Render Tool 找物料"、"Workbox 换物料并连接测试桩"、"按 ideaId 查物料"、"查 placeId 对应的 mtid"、"16518 是什么样式" |
+| `render-tool-material-finder` | 复用已登录 Edge 会话优先走同源接口查询广告物料，仅接口无法完成的单步回退最小界面操作。`/nativeadsMetimaterial` 按产品线、`src`、`placeId`、`mts`、特征和关键字查已收录元数据，核对同一广告的创意、样式和 `cmatch`。`/trace` 支持最近 48 小时的片段抽样、cuid 回放和已有报告，接口串行查重、轮询并按核验结果交付报告或行链接。`/workbox` 支持查看渲染返回、核对连接范围和切换设备测试桩 | "用 Render Tool 找物料"、"Workbox 换物料并连接测试桩"、"按 ideaId 查物料"、"查 placeId 对应的 mtid"、"16518 是什么样式" |
 
 ## Deprecated Skills
 

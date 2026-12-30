@@ -1,3 +1,11 @@
+## [0.26.1] - 2026-12-30
+### Changed
+- `render-tool-material-finder` Skill 从 `0.4.0` 升到 `0.5.0`：NativeAds、Trace、Workbox 与映射查询统一改为同源接口优先，UI 只在接口无法完成对应单步或用户明确要求页面交互时使用，一步 UI 回退不再把列表查重、轮询和读结果拖回点页面
+- 新增 `scripts/render-api.js` 与 `scripts/render-client.js`：构造 Trace 列表/详情/创建/删除地址与请求体、报告与行直达链接，生成在页面主世界通过 CDP `Runtime.evaluate` 执行的白名单投影 `fetch` 表达式；统一客户端自动完成主世界优先与 CDP 未开启时的 GET 辅助页兜底，严格区分安全拒绝（不绕过）、POST 超时状态未知（只查列表不重提）与确定未派发写请求（才允许单次最小 UI）；对会被接口静默清空的条件组合直接报错
+- 明确 Browser Use `playwright.evaluate` 是只读代理沙箱（无 `fetch`/`XMLHttpRequest`/`createElement`），同源 `fetch` 改走主世界 CDP 执行；CDP 未开启时只读 GET 走同源辅助标签页分片读取并在 REPL 内复用同一裁剪逻辑，写 POST 仅在确定未发送时才允许单次最小 UI 提交
+- 收窄说明 Cookie/token 凭据条款：只禁止凭据离开浏览器交给 `curl`/外部脚本/其他源，不作为限制页内同源 `fetch` 或改点 UI 的理由；新增 Trace 默认 API 参考、统一通道参考与离线单元测试/行为评审用例
+- 插件版本从 `0.26.0` 升到 `0.26.1`（非新增 skill 优化，仅增加第三位）
+
 ## [0.26.0] - 2026-12-30
 ### Added
 - 新增 `mit-proxy` Skill（`0.1.0`）：只负责 mitmproxy 与设备到代理的网络链路，零业务 mock 逻辑；封装标准库脚本 `mit_proxy.py`（`start`/`restart`/`stop`/`status`/`connect-phone`/`verify`）与响应索引 addon `flow_export.py`，内置 `launchctl` 常驻托管、隔离 `confdir` 复用 CA、`connection_strategy=lazy`、`stream_large_bodies=64k`、系统联网探测域名默认透传、`::` 分隔的 `map_local` 参数、防 `NO_PROXY` 绕过的自检，以及“先恢复手机代理再停代理”的安全停止顺序；附 16 个单元测试（含零业务字符串边界检查）和纯代理排障参考

@@ -8,7 +8,7 @@
 - 用户要求把某条渲染返回连接到已绑定设备，切换设备当前使用的物料，或断开测试桩。
 - 只是查已收录的原生物料元数据时用 `/nativeadsMetimaterial`；查最近 48 小时样本时用 `/trace`。
 
-连接、切换和断开桩会改变设备当前状态，只在用户明确要求时执行。读取接口是只读 GET，`connect-stub` 和 `disconnect-stub` 是带副作用的 POST。
+连接、切换和断开桩会改变设备当前状态，只在用户明确要求时执行。读取接口是只读 GET，`connect-stub` 和 `disconnect-stub` 是带副作用的 POST；接口可执行不代表放宽这些授权条件。
 
 ## 页面和接口
 
@@ -33,7 +33,11 @@ POST /api/disconnect-stub
 
 页面 WebSocket 路径是 `/api/websocket`。观察到的 `updateStubMap` 为 `{ "<渲染返回 _id>": ["<设备标识>"] }`，设备列表变化来自 `getCuid<userName>` 和 `getBaiduid<userName>`。在页内用同一绑定设备的 `cuid` / `baiduid` 精确反查所有匹配键。仅凭接口成功、设备已绑定或没收到事件，均不能断言当前连接状态。
 
-接口需要 Render Tool 登录态。遵循本 Skill 的凭据边界：复用已登录的 Edge 会话，不读取、复制或把 Cookie/token 交给外部客户端。执行环境能在已登录页面上下文发同源请求时可直接调 API；不能发同源 POST 时使用页面上的连接/断开操作，不要改走抓 Cookie 的脚本。
+接口需要 Render Tool 登录态。调用方式统一按[同源接口公共通道](render-tool-api.md)：默认在已登录 `https://render.baidu-int.com` 页面主世界（CDP `Runtime.evaluate`）用同源 `fetch` 调上述 GET 和 POST，浏览器自动带 Cookie，不读取或复制 Cookie。注意 `playwright.evaluate` 只读沙箱没有 `fetch`，不要在它里面直接调接口。
+
+CDP 未开启时的回退顺序：只读 GET（渲染物料、渲染返回、项目碎片、`user-info`）走路径 B 的同源辅助标签页导航读 JSON；写操作 POST（`connect-stub`/`disconnect-stub`）在 CDP 未开启且用户不开启 Full CDP 时，**只对那一次必要写操作**用页面上的连接/断开控件完成（路径 C），前后核对仍走接口。绝不改走抓 Cookie 的脚本，也不在 POST 超时后换 UI 再点一次。
+
+构造 `connect-stub` 请求体需要大段 `req`/`sourceJSON` 时，在路径 A 的同一段 `Runtime.evaluate` 表达式内先 `fetch` 读取目标渲染返回、在页内内存中组装 `req`/`res` 再发 POST，最后只返回 `errno`、简短 `errmsg` 和目标 `_id` 等白名单结果，避免把 `sourceJSON` 整包传出再传回。
 
 ## 分清输入物料和渲染返回
 
@@ -100,8 +104,8 @@ POST /api/disconnect-stub
 
 `res.sourceId` 必须填渲染返回的 `_id`。页面曾提示“设备已连接桩，时间持续 2 小时，需要手动断开连接”，以当前提示和映射为准。
 
-- 连接成功要同时核对业务结果 `errno === 0` 和新的 `updateStubMap` 中 `<渲染返回 _id> -> <目标设备>`。仅能操作 UI 时分别核对页面反馈和实际连接状态，无法确认的部分如实报告。
-- 如果 POST 超时、业务结果与映射不一致或断开后连接失败，先重读状态。明确说明旧桩是否已断、新桩是否已连、哪些仍未知。不重复 POST，不改用 UI 再点一次。只有恢复操作已获授权且能准确还原时才恢复，再核对映射。
+- 连接确认要区分“接口受理”和“映射已生效”：POST 返回 `errno === 0` 后，服务端会通过页面已有 WebSocket 广播 `updateStubMap` 来刷新映射。用接口 POST 时**不要再去点连接按钮验证**，保持目标 Render Tool 页面开着，等 WebSocket 推送后用只读方式核对页面目标行的连接角标/映射（或拿到完整映射快照时用 `stub-state.js`）；若 `updateStubMap` 角标尚未刷新或拿不到完整映射，如实报告“接口返回成功，但当前连接映射尚未核实/刷新”。仅凭 `errno === 0` 或设备在 `deviceMap` 中不能断言当前已连。纯 UI 操作时分别核对页面反馈和实际连接映射。
+- 如果 POST 超时、业务结果与映射不一致或断开后连接失败，先用接口/只读页面状态重查现状（不依赖单次响应猜测）。明确说明旧桩是否已断、新桩是否已连、哪些仍未知。**不重复 POST，也不改用 UI 再点一次连接/断开**；确认未生效且用户授权恢复、或能准确还原时才执行下一步有界操作，再核对映射。
 
 ## 什么时候要应用 fragmentMap
 
@@ -114,7 +118,7 @@ POST /api/disconnect-stub
 - 对 `ads.0.adm.0.ad_base_info.mt_newstyle` 做字符串与 JSON 的转换，对 `ads.0.adm.0.ext.triggered_query` 去掉 `\u0001`；
 - 调整动态 ID 字段：`ads[0].winfoid`、`ads[0].adid`、`ads[0].adm[0].ext.title_sign_str`、`ads[0].adm[0].ad_base_info.winfo_id`、`ads[0].adm[0].ext.adid`，分别加 1、2、3、4、5。
 
-这些转换来自当时的前端逻辑。字段缺失、为 null、分支不明确或无法确认当前转换规则时，优先让页面完成用户授权的那一次连接。不能为观察请求额外连接一次，也不要在页面已处理后再次应用碎片或调整动态 ID。
+这些转换来自当时的前端逻辑。字段缺失、为 null、分支不明确或无法确认当前转换规则时，让页面完成用户授权的那一次连接属于允许的“迫不得已单步 UI”（路径 C），只做这一次连接且其余核对仍用接口；也可以在接口字段核实无误后直接在页内按上述纯函数规则转换再 POST。不能为观察请求额外连接一次，也不要在页面已处理后再次应用碎片或调整动态 ID。
 
 ## 生效和验证
 
